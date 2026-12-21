@@ -1877,6 +1877,49 @@ enum SelfTest {
             "collage keeps a light paper",
             papers.contains { ($0.usingColorSpace(.deviceRGB)?.brightnessComponent ?? 0) > 0.8 }
         )
+
+        // A sleeve like the lavender one: a large pale lavender field, indigo
+        // lettering, and a small warm skin patch. The cover colour must come
+        // from the area that covers most of the sleeve, not the warm patch.
+        let lavender = NSImage(size: NSSize(width: 200, height: 200), flipped: false) { rect in
+            NSColor(srgbRed: 0.82, green: 0.80, blue: 0.88, alpha: 1).setFill()
+            rect.fill()
+            NSColor(srgbRed: 0.16, green: 0.14, blue: 0.44, alpha: 1).setFill()
+            NSRect(x: 12, y: 150, width: 176, height: 20).fill()
+            NSRect(x: 12, y: 112, width: 176, height: 20).fill()
+            NSColor(srgbRed: 0.62, green: 0.36, blue: 0.20, alpha: 1).setFill()
+            NSRect(x: 70, y: 40, width: 56, height: 56).fill()
+            return true
+        }
+        guard let picked = AlbumPalette.dominantColor(from: lavender)?.usingColorSpace(.deviceRGB) else {
+            fail("lavender sleeve has no cover colour")
+            return
+        }
+        expect(
+            "a large lavender field beats a small warm patch",
+            picked.hueComponent > 0.58 && picked.hueComponent < 0.8,
+            "hue \(picked.hueComponent)"
+        )
+
+        MainActor.assumeIsolated {
+            let track = Track(
+                source: .music, title: "Lavender", artist: "", album: "",
+                duration: 100, position: 0, isPlaying: true, artwork: lavender, filePath: nil
+            )
+            func relativeLuminance(_ color: Color) -> CGFloat {
+                guard let rgb = NSColor(color).usingColorSpace(.deviceRGB) else { return 0 }
+                func linear(_ channel: CGFloat) -> CGFloat {
+                    channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+                }
+                return 0.2126 * linear(rgb.redComponent)
+                    + 0.7152 * linear(rgb.greenComponent)
+                    + 0.0722 * linear(rgb.blueComponent)
+            }
+            let dark = relativeLuminance(AlbumPalette.colors(for: track, theme: .black).accent)
+            let light = relativeLuminance(AlbumPalette.colors(for: track, theme: .white).accent)
+            expect("the cover colour stays light on the black theme", dark >= 0.18, "luminance \(dark)")
+            expect("the cover colour stays dark on the white theme", light <= 0.18, "luminance \(light)")
+        }
     }
 
     private static func checkTrackParsing() {

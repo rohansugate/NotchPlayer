@@ -56,24 +56,52 @@ enum AlbumPalette {
 
     private static func adjusted(_ color: NSColor, for theme: LyricsTheme) -> NSColor {
         guard let rgb = color.usingColorSpace(.deviceRGB) else { return color }
-        let brightness: CGFloat = theme == .black
+        let hue = rgb.hueComponent
+        let saturation = max(rgb.saturationComponent, 0.6)
+        var brightness: CGFloat = theme == .black
             ? max(rgb.brightnessComponent, 0.82)
             : min(rgb.brightnessComponent, 0.55)
-        return NSColor(
-            hue: rgb.hueComponent,
-            saturation: max(rgb.saturationComponent, 0.6),
-            brightness: brightness,
-            alpha: 1
-        )
+        // Cool hues look darker than warm ones at the same brightness: nudge
+        // the value until the words keep a readable contrast against the
+        // theme background. Black theme needs a light tint, white a dark one.
+        while theme == .black
+            ? luminance(hue: hue, saturation: saturation, brightness: brightness) < 0.18 && brightness < 1
+            : luminance(hue: hue, saturation: saturation, brightness: brightness) > 0.18 && brightness > 0.1 {
+            brightness += theme == .black ? 0.02 : -0.02
+        }
+        return NSColor(hue: hue, saturation: saturation, brightness: brightness, alpha: 1)
     }
 
-    /// Averages the most saturated, brightest sixth of a small downsample of the
-    /// artwork. Greyscale covers fall back to their average colour.
+    /// Relative luminance of an HSB colour, so a blue tint can be held to the
+    /// same readable contrast as a yellow one.
+    private static func luminance(hue: CGFloat, saturation: CGFloat, brightness: CGFloat) -> CGFloat {
+        guard let rgb = NSColor(hue: hue, saturation: saturation, brightness: brightness, alpha: 1)
+            .usingColorSpace(.deviceRGB) else { return 0 }
+        func linear(_ channel: CGFloat) -> CGFloat {
+            channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(rgb.redComponent)
+            + 0.7152 * linear(rgb.greenComponent)
+            + 0.0722 * linear(rgb.blueComponent)
+    }
+
+    /// Picks the colour family that covers most of a small downsample of the
+    /// artwork, with a little extra weight for saturation. A small bright
+    /// patch cannot beat a large area of the sleeve. The winning family is
+    /// averaged into one colour; greyscale covers fall back to average grey.
     nonisolated static func dominantColor(from image: NSImage) -> NSColor? {
-        let side = 24
+        let side = 32
+        let bucketCount = 24
         guard let rep = sampled(image, side: side) else { return nil }
 
-        var samples: [(score: CGFloat, r: CGFloat, g: CGFloat, b: CGFloat)] = []
+        struct Bucket {
+            var weight: CGFloat = 0
+            var red: CGFloat = 0
+            var green: CGFloat = 0
+            var blue: CGFloat = 0
+        }
+
+        var buckets = [Bucket](repeating: Bucket(), count: bucketCount)
         var red: CGFloat = 0
         var green: CGFloat = 0
         var blue: CGFloat = 0
@@ -89,34 +117,53 @@ enum AlbumPalette {
 
                 let saturation = color.saturationComponent
                 let brightness = color.brightnessComponent
-                guard saturation > 0.12, brightness > 0.12 else { continue }
-                samples.append((
-                    saturation * (0.3 + brightness),
-                    color.redComponent,
-                    color.greenComponent,
-                    color.blueComponent
-                ))
+                guard saturation > 0.03, brightness > 0.06 else { continue }
+                let index = min(bucketCount - 1, Int(color.hueComponent * CGFloat(bucketCount)))
+                let weight = 0.15 + saturation
+                buckets[index].weight += weight
+                buckets[index].red += color.redComponent * weight
+                buckets[index].green += color.greenComponent * weight
+                buckets[index].blue += color.blueComponent * weight
             }
         }
 
         guard count > 0 else { return nil }
 
-        if samples.isEmpty {
+        // A hue split across two buckets still counts as one family: score each
+        // bucket with its two neighbours, then average only that family.
+        var bestIndex = -1
+        var bestScore: CGFloat = 0
+        for index in 0..<bucketCount {
+            let score = buckets[(index + bucketCount - 1) % bucketCount].weight
+                + buckets[index].weight
+                + buckets[(index + 1) % bucketCount].weight
+            if score > bestScore {
+                bestScore = score
+                bestIndex = index
+            }
+        }
+
+        guard bestIndex >= 0 else {
             return NSColor(deviceRed: red / count, green: green / count, blue: blue / count, alpha: 1)
         }
 
-        samples.sort { $0.score > $1.score }
-        let top = samples.prefix(max(1, samples.count / 6))
-        var r: CGFloat = 0
-        var g: CGFloat = 0
-        var b: CGFloat = 0
-        for sample in top {
-            r += sample.r
-            g += sample.g
-            b += sample.b
+        var weight: CGFloat = 0
+        var totalRed: CGFloat = 0
+        var totalGreen: CGFloat = 0
+        var totalBlue: CGFloat = 0
+        for offset in -1...1 {
+            let bucket = buckets[(bestIndex + offset + bucketCount) % bucketCount]
+            weight += bucket.weight
+            totalRed += bucket.red
+            totalGreen += bucket.green
+            totalBlue += bucket.blue
         }
-        let n = CGFloat(top.count)
-        return NSColor(deviceRed: r / n, green: g / n, blue: b / n, alpha: 1)
+        return NSColor(
+            deviceRed: totalRed / weight,
+            green: totalGreen / weight,
+            blue: totalBlue / weight,
+            alpha: 1
+        )
     }
 
     /// The sleeve's own sampled colours: nil without artwork, so a caller that
