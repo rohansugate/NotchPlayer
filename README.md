@@ -88,7 +88,7 @@ npx hyperframes render --quality delivery --output ../brag.mp4
 
 ## License and credits
 
-**Notch Player is licensed for personal, non-commercial use only.** You may use, copy, and modify it for your own personal use. You may not sell it, use it in a business, or include it in any commercial product or paid service. See [`LICENSE`](LICENSE) for the full terms.
+**Notch Player is licensed under the PolyForm Noncommercial License 1.0.0.** You may use, copy, change, and share it for any noncommercial purpose, including personal use, study, hobby projects, and use by charitable, educational, public research, and government organizations. You may not use it for any commercial purpose, such as selling it, using it in a business, or including it in a paid product or service. See [`LICENSE`](LICENSE) for the full terms.
 
 Third-party parts keep their own licenses:
 
