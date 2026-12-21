@@ -1,0 +1,779 @@
+(() => {
+  'use strict';
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const WORDS = ['we', 'are', 'golden', 'in', 'the', 'afterglow'];
+
+  /* ------------------------------------------------------------------------
+     Navigation, reveal on scroll, download toast
+     ------------------------------------------------------------------------ */
+  const nav = $('#nav');
+  const syncNav = () => nav.classList.toggle('is-scrolled', window.scrollY > 24);
+  window.addEventListener('scroll', syncNav, { passive: true });
+  syncNav();
+
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -5% 0px' });
+  $$('.reveal').forEach((el) => revealObserver.observe(el));
+
+  const toast = $('#toast');
+  let toastTimer = 0;
+  const showToast = (message) => {
+    toast.textContent = message;
+    toast.classList.add('is-shown');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove('is-shown'), 4000);
+  };
+  $$('[data-download]').forEach((link) => {
+    link.addEventListener('click', () => {
+      showToast('Download started. Look for NotchPlayer-0.1.0-macOS.zip in your Downloads folder.');
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     Hero desktop: island states, pages, transport, desktop lyric
+     ------------------------------------------------------------------------ */
+  const heroIsland = $('#heroIsland');
+  const heroDesktop = $('#heroDesktop');
+  const heroPlay = $('#heroPlay');
+  const heroTime = $('#heroTime');
+  const heroProgress = $('#heroProgress');
+  const heroWords = $$('#heroLyric [data-hero-w]');
+
+  let islandState = 'open';
+  let islandPage = 'now';
+  let heroPlaying = true;
+  let heroPosition = 84;
+  const heroDuration = 222;
+  let peekTimer = 0;
+  let heroTickerTimer = 0;
+
+  const formatClock = (seconds) => {
+    const whole = Math.max(0, Math.round(seconds));
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+  };
+
+  const syncIslandState = () => {
+    heroIsland.classList.toggle('is-open', islandState === 'open');
+    heroIsland.classList.toggle('is-peek', islandState === 'peek');
+    heroIsland.classList.toggle('is-collapsed', islandState === 'collapsed');
+    const open = islandState === 'open';
+    $$('.island-switch-btn', heroIsland).forEach((button) => {
+      button.tabIndex = open ? 0 : -1;
+    });
+    heroIsland.querySelectorAll('.island-page button').forEach((button) => {
+      button.tabIndex = open ? 0 : -1;
+    });
+  };
+
+  const setHeroPage = (page) => {
+    islandPage = page;
+    heroIsland.dataset.page = page;
+    $$('.island-switch-btn', heroIsland).forEach((button) => {
+      const active = button.dataset.islandPage === page;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    $$('.island-page', heroIsland).forEach((panel) => {
+      panel.classList.toggle('is-active', panel.dataset.islandPanel === page);
+    });
+  };
+
+  const paintHeroProgress = () => {
+    heroTime.textContent = formatClock(heroPosition);
+    heroProgress.style.width = `${(heroPosition / heroDuration) * 100}%`;
+  };
+  paintHeroProgress();
+
+  window.setInterval(() => {
+    if (!heroPlaying) return;
+    heroPosition = (heroPosition + 1) % heroDuration;
+    paintHeroProgress();
+  }, 1000);
+
+  heroIsland.addEventListener('mouseenter', () => {
+    if (islandState === 'open') return;
+    window.clearTimeout(peekTimer);
+    peekTimer = window.setTimeout(() => {
+      if (islandState === 'collapsed') {
+        islandState = 'peek';
+        syncIslandState();
+      }
+    }, 70);
+  });
+
+  heroIsland.addEventListener('mouseleave', () => {
+    window.clearTimeout(peekTimer);
+    if (islandState === 'peek') {
+      islandState = 'collapsed';
+      syncIslandState();
+    }
+  });
+
+  heroIsland.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const pageButton = event.target.closest('.island-switch-btn');
+    if (pageButton) {
+      setHeroPage(pageButton.dataset.islandPage);
+      return;
+    }
+    if (event.target.closest('#heroPlay')) {
+      heroPlaying = !heroPlaying;
+      heroIsland.classList.toggle('is-paused', !heroPlaying);
+      heroPlay.setAttribute('aria-pressed', String(heroPlaying));
+      heroPlay.setAttribute('aria-label', heroPlaying ? 'Pause' : 'Play');
+      return;
+    }
+    const transport = event.target.closest('.island-ctl');
+    if (transport) {
+      if (transport.getAttribute('aria-label') === 'Previous track') {
+        heroPosition = 0;
+      } else {
+        heroPosition = Math.min(heroDuration - 1, heroPosition + 30);
+      }
+      paintHeroProgress();
+      return;
+    }
+    if (islandState !== 'open') {
+      window.clearTimeout(peekTimer);
+      islandState = 'open';
+      syncIslandState();
+    }
+  });
+
+  heroIsland.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && islandState === 'open') {
+      islandState = 'collapsed';
+      syncIslandState();
+    }
+  });
+
+  heroDesktop.addEventListener('click', (event) => {
+    if (!heroIsland.contains(event.target) && islandState === 'open') {
+      islandState = 'collapsed';
+      syncIslandState();
+    }
+  });
+
+  syncIslandState();
+  setHeroPage('now');
+
+  // Desktop lyric: cycles word by word, mirroring the Lines style.
+  const startHeroLyric = () => {
+    window.clearTimeout(heroTickerTimer);
+    if (prefersReduced.matches) {
+      heroWords.forEach((word) => {
+        word.classList.add('is-sung');
+        word.classList.remove('is-on');
+      });
+      return;
+    }
+    let index = 0;
+    const step = () => {
+      heroWords.forEach((word, i) => {
+        word.classList.toggle('is-sung', i < index);
+        word.classList.toggle('is-on', i === index);
+      });
+      if (index < heroWords.length - 1) {
+        index += 1;
+        heroTickerTimer = window.setTimeout(step, 560);
+      } else {
+        heroTickerTimer = window.setTimeout(() => {
+          index = 0;
+          step();
+        }, 2600);
+      }
+    };
+    step();
+  };
+  startHeroLyric();
+
+  /* ------------------------------------------------------------------------
+     Island lab: Classic / Floating shape switcher
+     ------------------------------------------------------------------------ */
+  const labIsland = $('#labIsland');
+  const labChip = $('#labChip');
+  const shapeDesc = $('#shapeDesc');
+  const SHAPES = {
+    classic: {
+      desc: 'Round the notch, from the top edge. On a Mac without a notch, it becomes a bar at the top edge.',
+      chip: 'Classic / open card',
+    },
+    floating: {
+      desc: 'An oval just under the top, like on iPhone. It hangs free of the menu bar with soft, fully rounded ends.',
+      chip: 'Floating / open card',
+    },
+  };
+  $$('[data-shape]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const shape = button.dataset.shape;
+      $$('[data-shape]').forEach((other) => {
+        const active = other === button;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      labIsland.classList.toggle('is-floating', shape === 'floating');
+      shapeDesc.textContent = SHAPES[shape].desc;
+      const [label, detail] = SHAPES[shape].chip.split(' / ');
+      labChip.innerHTML = `<span class="dot"></span> ${label} <span class="slash">/</span> ${detail}`;
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     Lyric gallery
+     ------------------------------------------------------------------------ */
+  const STYLES = {
+    lines: {
+      name: 'Lines',
+      desc: 'The line fills in, word by word. The word being sung takes the accent, then settles into the line.',
+      tip: 'Also on the notch lyric page and the full-screen desktop stage.',
+      bg: ['black', 'white'], accent: true, ticker: true,
+    },
+    bigWords: {
+      name: 'Big Words',
+      desc: 'One word stands huge in rounded bold type, while the full line sits small beneath it.',
+      tip: 'The large word changes with the voice; the line stays in place.',
+      bg: ['black', 'white'], accent: false, ticker: true,
+    },
+    lens: {
+      name: 'Lens',
+      desc: 'A lens follows the voice. The current word stays sharp and grows, while the words on either side blur and fade.',
+      tip: 'The focus moves from word to word as the line is sung.',
+      bg: ['black', 'white'], accent: false, ticker: true,
+    },
+    crawl: {
+      name: 'Crawl',
+      desc: 'The current line flies toward you out of deep space, while the lines before and after hang in the distance.',
+      tip: 'An original perspective treatment, with nothing borrowed from a film.',
+      bg: ['black', 'white'], accent: false, ticker: false,
+    },
+    stars: {
+      name: 'Stars',
+      desc: 'Every word becomes a star in a constellation. The sung word lights up with orbit rings and a crosshair.',
+      tip: 'The shape is seeded from the line, so the same words always draw the same sky.',
+      bg: ['black', 'white'], accent: true, ticker: true,
+    },
+    beacon: {
+      name: 'Beacon',
+      desc: 'One word at a time, held large and lit from the inside with the accent color.',
+      tip: 'The empty space around it is on purpose: nothing competes with the word.',
+      bg: ['black', 'white'], accent: true, ticker: true,
+    },
+    collage: {
+      name: 'Collage',
+      desc: 'Each word is torn onto its own paper slip, colored from the album palette and tilted at its own angle.',
+      tip: 'The slip colors stay fixed for the same line, so the collage never reshuffles.',
+      bg: ['black', 'white'], accent: false, ticker: true,
+    },
+    flowers: {
+      name: 'Flowers',
+      desc: 'The line grows into a garden. Vines curl around the words, roses open as they are sung, and the sung word brings its blooms to life.',
+      tip: 'Ten garden papers plus a cover match pick the paper, roses, vines, and ink.',
+      bg: [], accent: false, ticker: false, extra: 'garden',
+    },
+    neonTitle: {
+      name: 'Neon Title',
+      desc: 'The line becomes a neon marquee. Each word’s tubes wake up as it is sung, then stay glowing in the accent.',
+      tip: 'Monoton gives the tubes their folded glass look.',
+      bg: ['black', 'white'], accent: true, ticker: true,
+    },
+    clouds: {
+      name: 'Clouds',
+      desc: 'The line as soft cloud letters, with rounded Sniglet bodies, a diffused navy shadow, and a sky that can be blue or neutral.',
+      tip: 'Pick Black, White, or Sky for the backdrop. Default turns warm gold on the sky.',
+      bg: ['black', 'white', 'sky'], accent: true, ticker: true,
+    },
+    arcade: {
+      name: 'Arcade',
+      desc: 'Pixel letters on a neon cabinet screen. A striped sun, a grid floor, and scanlines sit behind the sung word.',
+      tip: 'Arcade has its own cabinet screen, so the Black and White papers never show through.',
+      bg: [], accent: true, ticker: true, extra: 'arcade',
+    },
+    terminal: {
+      name: 'Terminal',
+      desc: 'Each lyric line becomes a call in real code. The sung line types in word by word in Python, Java, C++, Ruby, or Swift.',
+      tip: 'The syntax colors change with the language; the words stay the same.',
+      bg: [], accent: false, ticker: true, lang: true, extra: 'terminal',
+    },
+  };
+
+  const TERMINAL_LANGS = {
+    python: { file: 'lyrics.py', cmd: 'python lyrics.py', keyword: 'print', opener: '("', closer: '")' },
+    java: { file: 'Lyrics.java', cmd: 'javac Lyrics.java && java Lyrics', keyword: 'System.out.println', opener: '("', closer: '");' },
+    cpp: { file: 'lyrics.cpp', cmd: 'g++ lyrics.cpp -o lyrics && ./lyrics', keyword: 'std::cout', opener: ' << "', closer: '" << std::endl;' },
+    ruby: { file: 'lyrics.rb', cmd: 'ruby lyrics.rb', keyword: 'puts', opener: ' "', closer: '"' },
+    swift: { file: 'Lyrics.swift', cmd: 'swift Lyrics.swift', keyword: 'print', opener: '("', closer: '")' },
+  };
+
+  const ACCENT_HEX = {
+    red: { bright: '#ff5a63', dark: '#bd1424' },
+    orange: { bright: '#ffa64d', dark: '#ad4f08' },
+    yellow: { bright: '#ffd15c', dark: '#8a6200' },
+    green: { bright: '#55df7c', dark: '#12753a' },
+    blue: { bright: '#66aaff', dark: '#174dbf' },
+    purple: { bright: '#c08bff', dark: '#781fc7' },
+    pink: { bright: '#ff8cc2', dark: '#b81457' },
+  };
+
+  const GARDEN_PAPERS = [
+    ['Rose Noir', '#000000', '#ff1400'],
+    ['Paper', '#c9c4b8', '#b23a22'],
+    ['Midnight', '#101c42', '#b24b50'],
+    ['Olive', '#0e1b12', '#b86e12'],
+    ['Orchid', '#130819', '#a21ebb'],
+    ['Forest', '#0b2a1d', '#c18d8d'],
+    ['Scarlet', '#b3210b', '#cfc8ba'],
+    ['Wheat', '#c2b487', '#8e142a'],
+    ['Blush', '#c8a6ac', '#96182d'],
+    ['Graphite', '#1c1c1e', '#b7b7bc'],
+  ];
+
+  const stage = $('#lyricStage');
+  const state = { style: 'lines', bg: 'black', accent: 'default', lang: 'python' };
+  const html = document.documentElement;
+
+  const els = {
+    styleName: $('#stageStyleName'),
+    track: $('.stage-track'),
+    title: $('#lyricTitle'),
+    desc: $('#lyricDesc'),
+    tip: $('#lyricTip'),
+    extra: $('#lyricExtra'),
+    replay: $('#lyricReplay'),
+    bgGroup: $('[data-control="background"]'),
+    accentGroup: $('[data-control="accent"]'),
+    langGroup: $('[data-control="language"]'),
+    bgButtons: $$('#bgSeg button'),
+    accentButtons: $$('#accentSwatches .swatch'),
+    defaultSwatch: $('#accentSwatches [data-accent="default"]'),
+    langButtons: $$('#langSeg button'),
+    railButtons: $$('.style-btn'),
+    bigWord: $('[data-big-word]'),
+    beaconWord: $('[data-beacon-word]'),
+    crawlScene: $('.scene-crawl'),
+    flowersScene: $('.scene-flowers'),
+    termWindow: $('#termWindow'),
+    termFile: $('#termFile'),
+    termCmd: $('#termCmd'),
+    termKw: $('#termKw'),
+    termOpen: $('#termOpen'),
+    termClose: $('#termClose'),
+    termActive: $('#termActive'),
+    termPrev: $('#termPrev'),
+    termNext: $('#termNext'),
+  };
+
+  let activeIndex = -1;
+  let tickTimer = 0;
+  let loopTimer = 0;
+
+  const clearTicker = () => {
+    window.clearTimeout(tickTimer);
+    window.clearTimeout(loopTimer);
+    tickTimer = 0;
+    loopTimer = 0;
+  };
+
+  const effectiveTheme = (styleKey, bg) => {
+    if (styleKey === 'flowers' || styleKey === 'arcade' || styleKey === 'terminal') return 'black';
+    if (styleKey === 'clouds') return ['black', 'white', 'sky'].includes(bg) ? bg : 'sky';
+    return bg === 'white' ? 'white' : 'black';
+  };
+
+  const resolveAccent = (styleKey, theme, accentKey) => {
+    const style = STYLES[styleKey];
+    if (!style.accent) return null;
+    if (accentKey === 'default') {
+      if (styleKey === 'neonTitle') return '#ff3d9a';
+      if (styleKey === 'arcade') return '#ffd647';
+      if (styleKey === 'clouds') return theme === 'white' ? '#8a5a00' : '#ffd15c';
+      return theme === 'white' ? '#111113' : '#f5f1e8';
+    }
+    const darkBoard = styleKey === 'arcade' || styleKey === 'neonTitle' || theme === 'black' || theme === 'sky';
+    if (accentKey === 'album') return darkBoard ? '#ffa06a' : '#2c55e6';
+    return darkBoard ? ACCENT_HEX[accentKey].bright : ACCENT_HEX[accentKey].dark;
+  };
+
+  const escapeHTML = (value) => value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const renderTerminal = () => {
+    const lang = TERMINAL_LANGS[state.lang] || TERMINAL_LANGS.python;
+    els.termWindow.dataset.lang = state.lang;
+    els.termFile.textContent = lang.file;
+    els.termCmd.textContent = lang.cmd;
+
+    const codeLine = (text) => (
+      `<span class="term-kw">${escapeHTML(lang.keyword)}</span>` +
+      `<span class="term-p">${escapeHTML(lang.opener)}</span>` +
+      `<span class="term-str">${escapeHTML(text)}</span>` +
+      `<span class="term-p">${escapeHTML(lang.closer)}</span>`
+    );
+    els.termPrev.innerHTML = codeLine('I keep the record spinning');
+    els.termNext.innerHTML = codeLine('every word arrives on time');
+    els.termKw.textContent = lang.keyword;
+    els.termOpen.textContent = lang.opener;
+    els.termClose.textContent = lang.closer;
+    els.termActive.innerHTML = WORDS
+      .map((word, index) => (index <= activeIndex ? `<span class="tw${index === activeIndex ? ' is-on' : ''}">${word}</span>` : ''))
+      .join('');
+  };
+
+  const updateBigWord = (index) => {
+    const el = els.bigWord;
+    if (index < 0) {
+      el.classList.remove('is-live', 'is-pop');
+      el.textContent = WORDS[0];
+      return;
+    }
+    el.textContent = WORDS[index];
+    el.classList.add('is-live');
+    el.classList.remove('is-pop');
+    void el.offsetWidth;
+    el.classList.add('is-pop');
+  };
+
+  const updateBeacon = (index) => {
+    const el = els.beaconWord;
+    if (index < 0) {
+      el.classList.remove('is-live', 'is-swap');
+      el.textContent = WORDS[0];
+      return;
+    }
+    el.textContent = WORDS[index];
+    el.classList.add('is-live');
+    el.classList.remove('is-swap');
+    void el.offsetWidth;
+    el.classList.add('is-swap');
+  };
+
+  const setActive = (index) => {
+    activeIndex = index;
+    stage.querySelectorAll('[data-w]').forEach((el) => {
+      const wordIndex = Number(el.dataset.w);
+      el.classList.toggle('is-sung', wordIndex < index);
+      el.classList.toggle('is-on', wordIndex === index);
+    });
+    stage.querySelectorAll('.constellation line').forEach((line) => {
+      line.classList.toggle('is-sung', index >= 0 && Number(line.dataset.to) <= index);
+    });
+    if (state.style === 'bigWords') updateBigWord(index);
+    if (state.style === 'beacon') updateBeacon(index);
+    if (state.style === 'terminal') renderTerminal();
+  };
+
+  const stepTicker = () => {
+    activeIndex += 1;
+    if (activeIndex >= WORDS.length) {
+      loopTimer = window.setTimeout(startTicker, 3000);
+      return;
+    }
+    setActive(activeIndex);
+    tickTimer = window.setTimeout(stepTicker, 540);
+  };
+
+  function startTicker() {
+    clearTicker();
+    activeIndex = -1;
+    if (prefersReduced.matches) {
+      setActive(WORDS.length - 1);
+      return;
+    }
+    setActive(-1);
+    tickTimer = window.setTimeout(stepTicker, 420);
+  }
+
+  const restartCrawl = () => {
+    els.crawlScene.classList.remove('is-playing');
+    void els.crawlScene.offsetWidth;
+    if (!prefersReduced.matches) els.crawlScene.classList.add('is-playing');
+  };
+
+  const flashFlowers = () => {
+    els.flowersScene.classList.remove('is-flash');
+    void els.flowersScene.offsetWidth;
+    els.flowersScene.classList.add('is-flash');
+  };
+
+  const buildExtra = (styleKey) => {
+    const style = STYLES[styleKey];
+    if (!style.extra) return '';
+    if (style.extra === 'garden') {
+      const dots = GARDEN_PAPERS.map(([name, paper, rose], index) => (
+        `<span class="garden-dot${index === 0 ? ' is-active' : ''}" title="${name}" style="--paper:${paper};--rose:${rose}"></span>`
+      )).join('');
+      return `<span class="control-label">Garden papers</span><div class="garden-row" role="img" aria-label="Ten garden papers plus an automatic match for the album cover">${dots}<span class="garden-cover"><i></i>Cover</span></div>`;
+    }
+    if (style.extra === 'arcade') {
+      return '<span class="control-label">Background</span><span class="fixed-tag"><i style="--sw:linear-gradient(135deg,#1d0b40,#ff3db8 55%,#38ecff)"></i>Arcade cabinet · fixed screen</span>';
+    }
+    if (style.extra === 'terminal') {
+      return '<span class="control-label">Background</span><span class="fixed-tag"><i style="--sw:#0b0e13;color:#7cc2ff">&gt;_</i>Dark screen · fixed</span>';
+    }
+    return '';
+  };
+
+  const applyStyle = (restart) => {
+    const key = state.style;
+    const style = STYLES[key];
+    if (!style) return;
+
+    const theme = effectiveTheme(key, state.bg);
+    stage.dataset.style = key;
+    stage.dataset.theme = theme;
+    stage.dataset.accent = state.accent;
+
+    els.railButtons.forEach((button) => {
+      const active = button.dataset.style === key;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+
+    els.styleName.textContent = style.name.toUpperCase();
+    els.track.textContent = key === 'flowers'
+      ? 'Sample lyric — under the light of the notch'
+      : 'Afterglow — Mira Vale';
+    els.title.textContent = style.name;
+    els.desc.textContent = style.desc;
+    els.tip.textContent = style.tip || '';
+
+    const hasBackground = style.bg.length > 0;
+    els.bgGroup.hidden = !hasBackground;
+    els.accentGroup.hidden = !style.accent;
+    els.langGroup.hidden = !style.lang;
+
+    els.bgButtons.forEach((button) => {
+      const value = button.dataset.bg;
+      const supported = style.bg.includes(value);
+      button.hidden = !supported;
+      const active = supported && value === theme;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+
+    const extraHTML = buildExtra(key);
+    els.extra.innerHTML = extraHTML;
+    els.extra.classList.toggle('is-shown', Boolean(extraHTML));
+
+    const accentColor = resolveAccent(key, theme, state.accent);
+    if (accentColor) {
+      stage.style.setProperty('--accent', accentColor);
+      els.defaultSwatch.style.setProperty('--sw', resolveAccent(key, theme, 'default'));
+    } else {
+      stage.style.removeProperty('--accent');
+    }
+
+    els.accentButtons.forEach((button) => {
+      const active = button.dataset.accent === state.accent;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    els.langButtons.forEach((button) => {
+      const active = button.dataset.lang === state.lang;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+
+    if (restart) {
+      if (key === 'crawl') {
+        clearTicker();
+        setActive(-1);
+        restartCrawl();
+      } else if (key === 'flowers') {
+        clearTicker();
+        els.crawlScene.classList.remove('is-playing');
+        setActive(-1);
+      } else {
+        els.crawlScene.classList.remove('is-playing');
+        startTicker();
+      }
+    }
+  };
+
+  const selectStyle = (key) => {
+    if (!STYLES[key]) return;
+    const previous = state.style;
+    if (previous === 'clouds' && key !== 'clouds' && state.bg === 'sky') state.bg = 'black';
+    state.style = key;
+    if (key === 'clouds') state.bg = 'sky';
+    applyStyle(true);
+  };
+
+  els.railButtons.forEach((button) => {
+    button.addEventListener('click', () => selectStyle(button.dataset.style));
+  });
+
+  els.bgButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      state.bg = button.dataset.bg;
+      applyStyle(false);
+    });
+  });
+
+  els.accentButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      state.accent = button.dataset.accent;
+      applyStyle(false);
+    });
+  });
+
+  els.langButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      state.lang = button.dataset.lang;
+      els.langButtons.forEach((other) => {
+        const active = other === button;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      renderTerminal();
+    });
+  });
+
+  els.replay.addEventListener('click', () => {
+    if (state.style === 'crawl') {
+      restartCrawl();
+    } else if (state.style === 'flowers') {
+      flashFlowers();
+    } else {
+      startTicker();
+    }
+  });
+
+  // Initialize the gallery.
+  applyStyle(true);
+
+  if (typeof prefersReduced.addEventListener === 'function') {
+    prefersReduced.addEventListener('change', () => {
+      if (state.style === 'crawl' || state.style === 'flowers') return;
+      applyStyle(true);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Beat Glow style picker
+     ------------------------------------------------------------------------ */
+  const glowScreen = $('#glowScreen');
+  const glowStyleName = $('#glowStyleName');
+  const glowCaption = $('#glowCaption');
+  const glowSub = $('.glow-sub');
+  const GLOW_STYLES = {
+    rim: { name: 'Rim', sub: 'A line of light running round the screen' },
+    edges: { name: 'Edges', sub: 'Light along every edge' },
+    corners: { name: 'Corners', sub: 'Out of the four corners' },
+    sides: { name: 'Sides', sub: 'Smooth lines down both sides' },
+  };
+  $$('[data-glow-style]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const key = button.dataset.glowStyle;
+      const item = GLOW_STYLES[key];
+      if (!item) return;
+      glowScreen.dataset.glow = key;
+      $$('[data-glow-style]').forEach((other) => {
+        const active = other === button;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      glowStyleName.textContent = item.name;
+      glowSub.textContent = item.sub;
+      glowCaption.textContent = item.name;
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     Equalizer demo
+     ------------------------------------------------------------------------ */
+  const EQ_PRESETS = {
+    flat: [0, 0, 0, 0, 0],
+    bass: [7, 4, 0, -1, 0],
+    vocal: [-3, -1, 3, 4, 1],
+    bright: [0, 0, 1, 4, 7],
+    warm: [3, 4, 1, -2, -2],
+  };
+  const eqInputs = $$('.eq-band input');
+  const eqValues = $$('.eq-val');
+  const eqPresetButtons = $$('.eq-presets button');
+  const eqCurve = $('#eqCurve');
+  const eqPreamp = $('#eqPreamp');
+  const preampVal = $('#preampVal');
+  const eqReset = $('#eqReset');
+
+  const formatGain = (value) => {
+    if (value === 0) return '0.0';
+    const sign = value > 0 ? '+' : '−';
+    return `${sign}${Math.abs(value).toFixed(1)}`;
+  };
+
+  const formatDb = (value) => {
+    if (value === 0) return '0.0 dB';
+    return `${value > 0 ? '+' : '−'}${Math.abs(value).toFixed(1)} dB`;
+  };
+
+  const matchingPreset = (gains) => Object.keys(EQ_PRESETS)
+    .find((key) => EQ_PRESETS[key].every((value, index) => Math.abs(value - gains[index]) < 0.001)) || null;
+
+  const paintPreamp = () => {
+    const value = parseFloat(eqPreamp.value);
+    preampVal.textContent = formatDb(value);
+    eqPreamp.style.setProperty('--pre', `${((value + 12) / 12) * 100}%`);
+  };
+
+  const paintEq = () => {
+    const gains = eqInputs.map((input) => parseFloat(input.value));
+    eqInputs.forEach((input, index) => {
+      const value = gains[index];
+      eqValues[index].textContent = formatGain(value);
+      input.closest('.eq-band').classList.toggle('is-zero', value === 0);
+      const thumb = ((12 - value) / 24) * 100;
+      input.style.setProperty('--a', `${Math.min(50, thumb)}%`);
+      input.style.setProperty('--b', `${Math.max(50, thumb)}%`);
+      input.setAttribute('aria-valuetext', `${formatGain(value)} decibels`);
+    });
+    const match = matchingPreset(gains);
+    eqPresetButtons.forEach((button) => {
+      const active = button.dataset.preset === match;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    eqCurve.textContent = match ? match.charAt(0).toUpperCase() + match.slice(1) : 'Custom';
+  };
+
+  eqInputs.forEach((input) => {
+    input.addEventListener('input', paintEq);
+    input.addEventListener('dblclick', () => {
+      input.value = '0';
+      paintEq();
+    });
+  });
+
+  eqPresetButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      const gains = EQ_PRESETS[button.dataset.preset];
+      if (!gains) return;
+      eqInputs.forEach((input, index) => { input.value = String(gains[index]); });
+      paintEq();
+    });
+  });
+
+  eqPreamp.addEventListener('input', paintPreamp);
+
+  eqReset.addEventListener('click', () => {
+    eqInputs.forEach((input, index) => { input.value = String(EQ_PRESETS.flat[index]); });
+    eqPreamp.value = '0';
+    paintPreamp();
+    paintEq();
+  });
+
+  paintPreamp();
+  paintEq();
+})();

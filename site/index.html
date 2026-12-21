@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notch Player — Your music, right in the notch</title>
+  <meta name="description" content="Notch Player is a tiny music player for Mac. Control Apple Music and Spotify from the notch, see lyrics in twelve desktop styles, and make the beat light up your screen.">
+  <meta name="theme-color" content="#070708">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/PlayfairDisplay-Variable.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/PlayfairDisplay-Italic-Variable.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Shared SVG icons -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v11m0 0 4.2-4.2M12 14l-4.2-4.2M4.5 17.5v1.2A2.3 2.3 0 0 0 6.8 21h10.4a2.3 2.3 0 0 0 2.3-2.3v-1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24">
+      <path d="M12 4v15m0 0 5.5-5.5M12 19l-5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-note" viewBox="0 0 24 24">
+      <path d="M9 18.2V6.4l10-2.2v11.6M9 18.2a2.8 2.8 0 1 1-2.8-2.8A2.8 2.8 0 0 1 9 18.2Zm10-2.4a2.8 2.8 0 1 1-2.8-2.8 2.8 2.8 0 0 1 2.8 2.8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24">
+      <path d="M10 11H5.6c0-3 1.3-5 4-5M19 11h-4.4c0-3 1.3-5 4-5M5.6 11v2.2c0 2.7 1.4 4.3 4.2 4.8M14.6 11v2.2c0 2.7 1.4 4.3 4.2 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M8 5.2v13.6c0 .8.9 1.2 1.5.8l10-6.8a1 1 0 0 0 0-1.6l-10-6.8C8.9 4 8 4.4 8 5.2Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+      <rect x="6.2" y="4.5" width="4" height="15" rx="1.4" fill="currentColor"/>
+      <rect x="13.8" y="4.5" width="4" height="15" rx="1.4" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24">
+      <rect x="4.5" y="5" width="2.4" height="14" rx="1.1" fill="currentColor"/>
+      <path d="M19 5.7v12.6c0 .8-.9 1.2-1.5.8L8.8 12.8a1 1 0 0 1 0-1.6l8.7-6.3c.6-.4 1.5 0 1.5.8Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-next" viewBox="0 0 24 24">
+      <rect x="17.1" y="5" width="2.4" height="14" rx="1.1" fill="currentColor"/>
+      <path d="M5 5.7v12.6c0 .8.9 1.2 1.5.8l8.7-6.3a1 1 0 0 0 0-1.6L6.5 4.9C5.9 4.5 5 4.9 5 5.7Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24">
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4.2h4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12.6 4.5 4.4L19 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3.2 5 6v5.3c0 4.3 2.8 7.9 7 9.5 4.2-1.6 7-5.2 7-9.5V6l-7-2.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="m9 12 2.2 2.2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24">
+      <path d="M12 1.5c.5 6.2 4.3 10 10.5 10.5-6.2.5-10 4.3-10.5 10.5C11.5 16.3 7.7 12.5 1.5 12 7.7 11.5 11.5 7.7 12 1.5Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-brand" viewBox="0 0 36 26">
+      <path d="M11 1h14c2.2 0 4.1 1.3 4.9 3.4l1.8 4.7c.7 1.9 1.1 3.9 1.1 5.9V18c0 3.9-3.1 7-7 7H10.2c-3.9 0-7-3.1-7-7v-3c0-2 .4-4 1.1-5.9L6.1 4.4C6.9 2.3 8.8 1 11 1Z" fill="currentColor"/>
+      <path d="M15.4 9.1v7.8c0 .8.9 1.2 1.5.8l6.2-3.9c.6-.4.6-1.2 0-1.6l-6.2-3.9c-.6-.4-1.5 0-1.5.8Z" fill="#070708"/>
+    </symbol>
+  </svg>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="#top" aria-label="Notch Player home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 26"><use href="#i-brand"/></svg>
+      </span>
+      <span class="brand-name">Notch Player</span>
+    </a>
+    <nav class="nav-links" aria-label="Page sections">
+      <a href="#island">Island</a>
+      <a href="#lyrics">Lyrics</a>
+      <a href="#desktop">Desktop</a>
+      <a href="#sound">Sound</a>
+      <a href="#beat-glow">Beat Glow</a>
+      <a href="#details">More</a>
+    </nav>
+    <a class="btn btn-small btn-light nav-cta" href="downloads/NotchPlayer-0.1.0-macOS.zip" download data-download>
+      <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+      Download
+    </a>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="hero-bg" aria-hidden="true">
+        <span class="orb orb-a"></span>
+        <span class="orb orb-b"></span>
+        <span class="orb orb-c"></span>
+        <span class="grid-fade"></span>
+      </div>
+
+      <div class="container hero-copy">
+        <p class="eyebrow reveal"><span class="pulse-dot"></span>Notch Player for macOS <span class="slash">/</span> v0.1.0</p>
+        <h1 class="reveal" style="--d:.06s">Your music,<br><em>right in the notch.</em></h1>
+        <p class="hero-lead reveal" style="--d:.12s">A tiny music player that lives at the top of your Mac. Control Apple Music and Spotify, watch lyrics bloom across your desktop in twelve styles, and feel every beat on the edges of your screen.</p>
+        <div class="hero-actions reveal" style="--d:.18s">
+          <a class="btn btn-primary btn-large" href="downloads/NotchPlayer-0.1.0-macOS.zip" download data-download>
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+            Download for Mac
+          </a>
+          <a class="btn btn-ghost btn-large" href="#island">
+            Explore the player
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-down"/></svg>
+          </a>
+        </div>
+        <p class="hero-meta reveal" style="--d:.24s">macOS 14 Sonoma or later <span>·</span> Apple silicon <span>·</span> 4.4 MB <span>·</span> No account</p>
+      </div>
+
+      <div class="container">
+        <div class="hero-stage reveal" style="--d:.3s">
+          <div class="stage-badge"><span class="live-dot"></span> Interactive preview</div>
+          <div class="desktop" id="heroDesktop" aria-label="Interactive preview of the Notch Player desktop and island">
+            <div class="menubar" aria-hidden="true">
+              <div class="menubar-left">
+                <span class="menubar-mark"><svg viewBox="0 0 36 26"><path d="M11.5 1h13c1.9 0 3.2 1 3.9 2.7l2 4.8c.8 1.8 1.3 3.7 1.3 5.6V16c0 5-4 9-9 9h-9.4c-5 0-9-4-9-9v-1.9c0-1.9.5-3.8 1.3-5.6l2-4.8C8.3 2 9.6 1 11.5 1Z" fill="currentColor"/></svg></span>
+                <strong>Notch Player</strong>
+                <span>Playback</span>
+                <span>Lyrics</span>
+                <span>Window</span>
+              </div>
+              <div class="menubar-right">
+                <svg class="mb-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.6C8.2 4.4 15.8 4.4 20.5 8.6M6.4 12.3c3.2-2.9 8-2.9 11.2 0M9.3 15.9c1.5-1.4 3.9-1.4 5.4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="19.1" r="1.3" fill="currentColor"/></svg>
+                <svg class="mb-glyph mb-battery" viewBox="0 0 28 14" aria-hidden="true"><rect x="1" y="1.5" width="22" height="11" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3.3" y="3.8" width="14" height="6.4" rx="1.4" fill="currentColor"/><path d="M25 5v4c1.2-.3 1.8-1 1.8-2S26.2 5.3 25 5Z" fill="currentColor"/></svg>
+                <span class="mb-date">Tue 15 Dec</span>
+                <span>9:41 AM</span>
+              </div>
+            </div>
+
+            <div class="island is-open" id="heroIsland" data-page="now" aria-label="Notch island preview">
+              <div class="island-band">
+                <div class="island-switch" role="group" aria-label="Island page">
+                  <button type="button" class="island-switch-btn is-active" data-island-page="now" aria-label="Show now playing" aria-pressed="true">
+                    <svg class="icon" aria-hidden="true"><use href="#i-note"/></svg>
+                  </button>
+                  <button type="button" class="island-switch-btn" data-island-page="lyrics" aria-label="Show lyrics" aria-pressed="false">
+                    <svg class="icon" aria-hidden="true"><use href="#i-quote"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="island-peek" aria-hidden="true">
+                <img src="assets/img/cover-afterglow.jpg" alt="" width="24" height="24">
+                <div class="peek-meta"><strong>Afterglow</strong><span>Mira Vale</span></div>
+                <div class="eq" aria-hidden="true"><i></i><i></i><i></i></div>
+              </div>
+
+              <div class="island-body">
+                <div class="island-page island-page-now is-active" data-island-panel="now">
+                  <div class="island-track">
+                    <img class="island-cover" src="assets/img/cover-afterglow.jpg" alt="Afterglow album cover" width="62" height="62">
+                    <div class="island-meta"><strong>Afterglow</strong><span>Mira Vale</span></div>
+                    <div class="eq" aria-hidden="true"><i></i><i></i><i></i></div>
+                  </div>
+                  <div class="island-progress">
+                    <span id="heroTime">1:24</span>
+                    <div class="progress-track" aria-hidden="true"><span id="heroProgress"></span></div>
+                    <span>3:42</span>
+                  </div>
+                  <div class="island-controls">
+                    <button type="button" class="island-ctl" aria-label="Previous track"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+                    <button type="button" class="island-ctl island-play" id="heroPlay" aria-label="Pause" aria-pressed="true">
+                      <svg class="icon icon-pause" aria-hidden="true"><use href="#i-pause"/></svg>
+                      <svg class="icon icon-play" aria-hidden="true"><use href="#i-play"/></svg>
+                    </button>
+                    <button type="button" class="island-ctl" aria-label="Next track"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+                  </div>
+                </div>
+
+                <div class="island-page island-page-lyrics" data-island-panel="lyrics">
+                  <div class="island-lyrics-head"><span class="island-style-tag">Lines</span><span class="island-track-tag">Afterglow — Mira Vale</span></div>
+                  <p class="island-lyric-line">we are <span class="hl">golden</span> in the afterglow</p>
+                </div>
+              </div>
+            </div>
+
+            <p class="desktop-lyric" id="heroLyric" aria-hidden="true">
+              <span data-hero-w="0">we</span> <span data-hero-w="1">are</span> <span data-hero-w="2">golden</span> <span data-hero-w="3">in</span> <span data-hero-w="4">the</span> <span data-hero-w="5">afterglow</span>
+            </p>
+
+            <div class="desktop-label" aria-hidden="true"><span class="dot"></span> On the desktop <span class="slash">/</span> Lines</div>
+
+            <div class="desktop-icons" aria-hidden="true">
+              <div class="d-icon"><span class="d-folder"></span><span>Demos</span></div>
+              <div class="d-icon"><span class="d-file"><i>LRC</i></span><span>lyrics.lrc</span></div>
+            </div>
+
+            <div class="dock" aria-hidden="true">
+              <span class="dock-icon d-finder"><svg viewBox="0 0 24 24"><path d="M8 6.2v6M16 6.2v6" stroke="#0b214f" stroke-width="1.8" stroke-linecap="round"/><path d="M6.4 15.2c3.6 2.4 7.6 2.4 11.2 0" fill="none" stroke="#0b214f" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dock-icon d-music"><svg viewBox="0 0 24 24"><path d="M9.5 17.8V7l9-2v10.4M9.5 17.8a2.4 2.4 0 1 1-2.4-2.4 2.4 2.4 0 0 1 2.4 2.4Zm9-2.2a2.4 2.4 0 1 1-2.4-2.4 2.4 2.4 0 0 1 2.4 2.4Z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+              <span class="dock-icon d-spotify"><svg viewBox="0 0 24 24"><path d="M6.4 9.4c3.8-1 7.8-.6 11.2 1.3M7.2 12.9c3.1-.8 6.4-.4 9.1 1.1M7.9 16.1c2.4-.6 4.9-.3 7 .9" fill="none" stroke="#082414" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <span class="dock-icon d-safari"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="1.5" opacity=".85"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6 5.6-2Z" fill="#ff5a4a"/><path d="m13.8 13.8-3.6-3.6" stroke="#fff" stroke-width="1" opacity=".7"/></svg></span>
+              <span class="dock-icon d-notes"><svg viewBox="0 0 24 24"><path d="M7 8.5h10M7 12h10M7 15.5h6" stroke="#6a4a00" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+              <span class="dock-sep"></span>
+              <span class="dock-icon d-trash"><svg viewBox="0 0 24 24"><path d="M6.5 7.5h11M9.5 7.5V5.8h5v1.7M8 7.5l.7 10.2h6.6L16 7.5" fill="none" stroke="#dfe3ea" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </div>
+          </div>
+        </div>
+        <p class="demo-hint reveal"><span class="pulse-dot"></span> Click the desktop to close the notch. Hover it to peek, click to open. Use the note and quote buttons to switch pages.</p>
+      </div>
+    </section>
+
+    <!-- ISLAND -->
+    <section class="section island-section" id="island">
+      <div class="container">
+        <div class="island-grid">
+          <div class="island-copy">
+            <p class="eyebrow reveal">01 — The island</p>
+            <h2 class="reveal" style="--d:.05s">A whole player,<br><em>folded into the notch.</em></h2>
+            <p class="section-lead reveal" style="--d:.1s">Notch Player sits where your Mac already has room: at the top of the screen. It stays out of the way until you need it, then opens into a full player right under the notch.</p>
+
+            <div class="shape-picker reveal" style="--d:.14s">
+              <span class="control-label">Shape</span>
+              <div class="seg-control" role="group" aria-label="Island shape">
+                <button type="button" class="is-active" data-shape="classic" aria-pressed="true">Classic</button>
+                <button type="button" data-shape="floating" aria-pressed="false">Floating</button>
+              </div>
+              <p class="shape-desc" id="shapeDesc">Round the notch, from the top edge. On a Mac without a notch, it becomes a bar at the top edge.</p>
+            </div>
+
+            <div class="steps reveal" style="--d:.18s">
+              <div class="step">
+                <span class="step-n">01</span>
+                <div class="step-body">
+                  <span class="step-title">Hover to peek</span>
+                  <p>A slim row shows the cover, title, artist, and a live level mark. Check what is playing without opening a thing.</p>
+                </div>
+              </div>
+              <div class="step">
+                <span class="step-n">02</span>
+                <div class="step-body">
+                  <span class="step-title">Click to open</span>
+                  <p>The card unfolds with artwork, elapsed time, and a progress bar. Previous, play or pause, and next sit right below. Choose a big or small cover.</p>
+                </div>
+              </div>
+              <div class="step">
+                <span class="step-n">03</span>
+                <div class="step-body">
+                  <span class="step-title">Switch to lyrics</span>
+                  <p>Tap the quote button inside the notch to see the current line right there, in whichever lyric style you picked.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="island-lab reveal" style="--d:.12s">
+            <div class="lab-scene" id="labScene">
+              <div class="lab-menubar" aria-hidden="true">
+                <span class="lab-mb-left"><svg viewBox="0 0 36 26"><path d="M11.5 1h13c1.9 0 3.2 1 3.9 2.7l2 4.8c.8 1.8 1.3 3.7 1.3 5.6V16c0 5-4 9-9 9h-9.4c-5 0-9-4-9-9v-1.9c0-1.9.5-3.8 1.3-5.6l2-4.8C8.3 2 9.6 1 11.5 1Z" fill="currentColor"/></svg> Notch Player</span>
+                <span class="lab-mb-right">Tue 15 Dec &nbsp; 9:41 AM</span>
+              </div>
+
+              <div class="lab-island" id="labIsland">
+                <div class="lab-island-top">
+                  <div class="island-switch lab-switch" aria-hidden="true">
+                    <span class="island-switch-btn is-active"><svg class="icon"><use href="#i-note"/></svg></span>
+                    <span class="island-switch-btn"><svg class="icon"><use href="#i-quote"/></svg></span>
+                  </div>
+                </div>
+                <div class="lab-card">
+                  <div class="island-track">
+                    <img class="island-cover" src="assets/img/cover-afterglow.jpg" alt="" width="56" height="56">
+                    <div class="island-meta"><strong>Afterglow</strong><span>Mira Vale</span></div>
+                    <div class="eq" aria-hidden="true"><i></i><i></i><i></i></div>
+                  </div>
+                  <div class="island-progress">
+                    <span>1:24</span>
+                    <div class="progress-track"><span style="width:38%"></span></div>
+                    <span>3:42</span>
+                  </div>
+                  <div class="island-controls" aria-hidden="true">
+                    <span class="island-ctl"><svg class="icon"><use href="#i-prev"/></svg></span>
+                    <span class="island-ctl island-play"><svg class="icon"><use href="#i-pause"/></svg></span>
+                    <span class="island-ctl"><svg class="icon"><use href="#i-next"/></svg></span>
+                  </div>
+                </div>
+              </div>
+
+              <p class="lab-desktop-line" aria-hidden="true">under the light of the notch</p>
+              <div class="lab-chip" id="labChip"><span class="dot"></span> Classic <span class="slash">/</span> open card</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LYRICS -->
+    <section class="section lyrics-section" id="lyrics">
+      <div class="container">
+        <header class="section-head center">
+          <p class="eyebrow reveal">02 — Lyrics everywhere</p>
+          <h2 class="reveal" style="--d:.05s">Twelve ways to <em>see a song.</em></h2>
+          <p class="section-lead reveal" style="--d:.1s">Every word fills in as it is sung. Pick a style, choose a background, and color the voice. Try all twelve below.</p>
+        </header>
+
+        <div class="lyric-gallery reveal" style="--d:.12s">
+          <div class="style-rail" role="group" aria-label="Lyric styles">
+            <button type="button" class="style-btn is-active" data-style="lines" aria-pressed="true"><span class="sb-num">01</span><span class="sb-name">Lines</span><span class="sb-mark">Word by word</span></button>
+            <button type="button" class="style-btn" data-style="bigWords" aria-pressed="false"><span class="sb-num">02</span><span class="sb-name">Big Words</span><span class="sb-mark">One word up</span></button>
+            <button type="button" class="style-btn" data-style="lens" aria-pressed="false"><span class="sb-num">03</span><span class="sb-name">Lens</span><span class="sb-mark">Focus</span></button>
+            <button type="button" class="style-btn" data-style="crawl" aria-pressed="false"><span class="sb-num">04</span><span class="sb-name">Crawl</span><span class="sb-mark">Deep space</span></button>
+            <button type="button" class="style-btn" data-style="stars" aria-pressed="false"><span class="sb-num">05</span><span class="sb-name">Stars</span><span class="sb-mark">Constellation</span></button>
+            <button type="button" class="style-btn" data-style="beacon" aria-pressed="false"><span class="sb-num">06</span><span class="sb-name">Beacon</span><span class="sb-mark">One glow</span></button>
+            <button type="button" class="style-btn" data-style="collage" aria-pressed="false"><span class="sb-num">07</span><span class="sb-name">Collage</span><span class="sb-mark">Paper slips</span></button>
+            <button type="button" class="style-btn" data-style="flowers" aria-pressed="false"><span class="sb-num">08</span><span class="sb-name">Flowers</span><span class="sb-mark">A garden</span></button>
+            <button type="button" class="style-btn" data-style="neonTitle" aria-pressed="false"><span class="sb-num">09</span><span class="sb-name">Neon Title</span><span class="sb-mark">Lit sign</span></button>
+            <button type="button" class="style-btn" data-style="clouds" aria-pressed="false"><span class="sb-num">10</span><span class="sb-name">Clouds</span><span class="sb-mark">Soft letters</span></button>
+            <button type="button" class="style-btn" data-style="arcade" aria-pressed="false"><span class="sb-num">11</span><span class="sb-name">Arcade</span><span class="sb-mark">8-bit cabinet</span></button>
+            <button type="button" class="style-btn" data-style="terminal" aria-pressed="false"><span class="sb-num">12</span><span class="sb-name">Terminal</span><span class="sb-mark">Live code</span></button>
+          </div>
+
+          <div class="lyric-main">
+            <div class="lyric-stage" id="lyricStage" data-style="lines" data-theme="black" data-accent="default">
+              <div class="stage-meta" aria-hidden="true">
+                <span class="stage-style" id="stageStyleName">LINES</span>
+                <span class="stage-track">Afterglow — Mira Vale</span>
+              </div>
+
+              <!-- 01 Lines -->
+              <div class="stage-scene scene-lines" data-scene="lines">
+                <div class="line-words">
+                  <span class="w" data-w="0">we</span><span class="w" data-w="1">are</span><span class="w" data-w="2">golden</span><span class="w" data-w="3">in</span><span class="w" data-w="4">the</span><span class="w" data-w="5">afterglow</span>
+                </div>
+              </div>
+
+              <!-- 02 Big Words -->
+              <div class="stage-scene scene-bigWords" data-scene="bigWords">
+                <div class="bw-big" data-big-word>golden</div>
+                <div class="bw-row">
+                  <span class="w" data-w="0">we</span><span class="w" data-w="1">are</span><span class="w" data-w="2">golden</span><span class="w" data-w="3">in</span><span class="w" data-w="4">the</span><span class="w" data-w="5">afterglow</span>
+                </div>
+              </div>
+
+              <!-- 03 Lens -->
+              <div class="stage-scene scene-lens" data-scene="lens">
+                <div class="lens-line">
+                  <span class="w" data-w="0">we</span><span class="w" data-w="1">are</span><span class="w" data-w="2">golden</span><span class="w" data-w="3">in</span><span class="w" data-w="4">the</span><span class="w" data-w="5">afterglow</span>
+                </div>
+              </div>
+
+              <!-- 04 Crawl -->
+              <div class="stage-scene scene-crawl" data-scene="crawl">
+                <div class="crawl-stars" aria-hidden="true"></div>
+                <div class="crawl-viewport" aria-hidden="true">
+                  <div class="crawl-plane">
+                    <p>i keep the record spinning</p>
+                    <p>under the light of the notch</p>
+                    <p>every word arrives on time</p>
+                    <p class="crawl-current">we are golden in the afterglow</p>
+                    <p>and every beat lands</p>
+                    <p>so play it again</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 05 Stars -->
+              <div class="stage-scene scene-stars" data-scene="stars">
+                <div class="star-field">
+                  <svg class="constellation" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
+                    <line data-to="1" x1="120" y1="122" x2="285" y2="238"></line>
+                    <line data-to="2" x1="285" y1="238" x2="465" y2="98"></line>
+                    <line data-to="3" x1="465" y1="98" x2="600" y2="222"></line>
+                    <line data-to="4" x1="600" y1="222" x2="760" y2="118"></line>
+                    <line data-to="5" x1="760" y1="118" x2="885" y2="238"></line>
+                    <line data-to="2" x1="120" y1="122" x2="465" y2="98"></line>
+                    <line data-to="3" x1="285" y1="238" x2="600" y2="222"></line>
+                    <line data-to="4" x1="465" y1="98" x2="760" y2="118"></line>
+                    <line data-to="5" x1="600" y1="222" x2="885" y2="238"></line>
+                    <line data-to="4" x1="120" y1="122" x2="760" y2="118"></line>
+                    <line data-to="5" x1="285" y1="238" x2="885" y2="238"></line>
+                  </svg>
+                  <div class="star-node" data-w="0" style="left:12%;top:34%"><span class="orbit"></span><svg class="sparkle" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="star-label">we</span></div>
+                  <div class="star-node" data-w="1" style="left:28.5%;top:66%"><span class="orbit"></span><svg class="sparkle" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="star-label">are</span></div>
+                  <div class="star-node" data-w="2" style="left:46.5%;top:27%"><span class="orbit"></span><svg class="sparkle" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="star-label">golden</span></div>
+                  <div class="star-node" data-w="3" style="left:60%;top:62%"><span class="orbit"></span><svg class="sparkle" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="star-label">in</span></div>
+                  <div class="star-node" data-w="4" style="left:76%;top:33%"><span class="orbit"></span><svg class="sparkle" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="star-label">the</span></div>
+                  <div class="star-node" data-w="5" style="left:88.5%;top:66%"><span class="orbit"></span><svg class="sparkle" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="star-label">afterglow</span></div>
+                </div>
+              </div>
+
+              <!-- 06 Beacon -->
+              <div class="stage-scene scene-beacon" data-scene="beacon">
+                <div class="beacon-word" data-beacon-word>golden</div>
+              </div>
+
+              <!-- 07 Collage -->
+              <div class="stage-scene scene-collage" data-scene="collage">
+                <div class="collage-row">
+                  <span class="slip c0" data-w="0" style="--rot:-4deg">we</span>
+                  <span class="slip c1" data-w="1" style="--rot:2.5deg">are</span>
+                  <span class="slip c2" data-w="2" style="--rot:-1.5deg">golden</span>
+                  <span class="slip c3" data-w="3" style="--rot:3deg">in</span>
+                  <span class="slip c4" data-w="4" style="--rot:-2.5deg">the</span>
+                  <span class="slip c5" data-w="5" style="--rot:2deg">afterglow</span>
+                </div>
+              </div>
+
+              <!-- 08 Flowers -->
+              <div class="stage-scene scene-flowers" data-scene="flowers">
+                <img src="assets/img/flowers-stage.png" alt="Flowers lyric style: a white serif line wrapped in red roses and blue vines on a black paper.">
+              </div>
+
+              <!-- 09 Neon Title -->
+              <div class="stage-scene scene-neonTitle" data-scene="neonTitle">
+                <div class="neon-board">
+                  <span class="neon-w" data-w="0">we</span><span class="neon-w" data-w="1">are</span><span class="neon-w" data-w="2">golden</span><span class="neon-w" data-w="3">in</span><span class="neon-w" data-w="4">the</span><span class="neon-w" data-w="5">afterglow</span>
+                </div>
+              </div>
+
+              <!-- 10 Clouds -->
+              <div class="stage-scene scene-clouds" data-scene="clouds">
+                <span class="cloud cloud-1" aria-hidden="true"></span>
+                <span class="cloud cloud-2" aria-hidden="true"></span>
+                <span class="cloud cloud-3" aria-hidden="true"></span>
+                <div class="clouds-line">
+                  <span class="cw" data-w="0">we</span><span class="cw" data-w="1">are</span><span class="cw" data-w="2">golden</span><span class="cw" data-w="3">in</span><span class="cw" data-w="4">the</span><span class="cw" data-w="5">afterglow</span>
+                </div>
+              </div>
+
+              <!-- 11 Arcade -->
+              <div class="stage-scene scene-arcade" data-scene="arcade">
+                <div class="arcade-stars" aria-hidden="true"></div>
+                <div class="arcade-sun" aria-hidden="true"></div>
+                <div class="arcade-floor" aria-hidden="true"></div>
+                <div class="arcade-title" aria-hidden="true">Notch Player</div>
+                <div class="arcade-line">
+                  <span class="aw" data-w="0">we</span><span class="aw" data-w="1">are</span><span class="aw" data-w="2">golden</span><span class="aw" data-w="3">in</span><span class="aw" data-w="4">the</span><span class="aw" data-w="5">afterglow</span>
+                </div>
+                <div class="arcade-coin" aria-hidden="true">Insert coin</div>
+              </div>
+
+              <!-- 12 Terminal -->
+              <div class="stage-scene scene-terminal" data-scene="terminal">
+                <div class="term-window" id="termWindow" data-lang="python">
+                  <div class="term-titlebar" aria-hidden="true"><i></i><i></i><i></i><span id="termFile">lyrics.py</span></div>
+                  <div class="term-body">
+                    <div class="term-prompt"><span class="term-user">mira@macbook ~ %</span> <span id="termCmd">python lyrics.py</span></div>
+                    <div class="term-code" aria-hidden="true">
+                      <div class="term-row is-prev"><span class="ln">1</span><code id="termPrev"></code></div>
+                      <div class="term-row is-active"><span class="ln">2</span><code><span class="term-kw" id="termKw">print</span><span class="term-p" id="termOpen">("</span><span id="termActive"></span><span class="term-cursor"></span><span class="term-p" id="termClose">")</span></code></div>
+                      <div class="term-row is-next"><span class="ln">3</span><code id="termNext"></code></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lyric-controls">
+              <div class="control-bar">
+                <div class="control-group" data-control="background">
+                  <span class="control-label">Background</span>
+                  <div class="seg" id="bgSeg" role="group" aria-label="Lyric background">
+                    <button type="button" class="is-active" data-bg="black" aria-pressed="true">Black</button>
+                    <button type="button" data-bg="white" aria-pressed="false">White</button>
+                    <button type="button" data-bg="sky" aria-pressed="false" hidden>Sky</button>
+                  </div>
+                </div>
+                <div class="control-group" data-control="accent">
+                  <span class="control-label">Accent</span>
+                  <div class="swatches" id="accentSwatches" role="group" aria-label="Accent color">
+                    <button type="button" class="swatch is-active" data-accent="default" aria-label="Default accent" title="Default" aria-pressed="true" style="--sw:#f5f1e8"></button>
+                    <button type="button" class="swatch" data-accent="album" aria-label="Album accent" title="Album" aria-pressed="false" style="--sw:linear-gradient(135deg,#ffb26b,#3f63e8)"></button>
+                    <button type="button" class="swatch" data-accent="red" aria-label="Red accent" title="Red" aria-pressed="false" style="--sw:#ff5a63"></button>
+                    <button type="button" class="swatch" data-accent="orange" aria-label="Orange accent" title="Orange" aria-pressed="false" style="--sw:#ffa64d"></button>
+                    <button type="button" class="swatch" data-accent="yellow" aria-label="Yellow accent" title="Yellow" aria-pressed="false" style="--sw:#ffd15c"></button>
+                    <button type="button" class="swatch" data-accent="green" aria-label="Green accent" title="Green" aria-pressed="false" style="--sw:#55df7c"></button>
+                    <button type="button" class="swatch" data-accent="blue" aria-label="Blue accent" title="Blue" aria-pressed="false" style="--sw:#66aaff"></button>
+                    <button type="button" class="swatch" data-accent="purple" aria-label="Purple accent" title="Purple" aria-pressed="false" style="--sw:#c08bff"></button>
+                    <button type="button" class="swatch" data-accent="pink" aria-label="Pink accent" title="Pink" aria-pressed="false" style="--sw:#ff8cc2"></button>
+                  </div>
+                </div>
+                <div class="control-group" data-control="language">
+                  <span class="control-label">Language</span>
+                  <div class="seg seg-lang" id="langSeg" role="group" aria-label="Terminal language">
+                    <button type="button" class="is-active" data-lang="python" aria-pressed="true">Python</button>
+                    <button type="button" data-lang="java" aria-pressed="false">Java</button>
+                    <button type="button" data-lang="cpp" aria-pressed="false">C++</button>
+                    <button type="button" data-lang="ruby" aria-pressed="false">Ruby</button>
+                    <button type="button" data-lang="swift" aria-pressed="false">Swift</button>
+                  </div>
+                </div>
+                <div class="control-group control-extra" id="lyricExtra"></div>
+                <button type="button" class="replay-btn" id="lyricReplay" data-control="replay">
+                  <svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>
+                  Replay line
+                </button>
+              </div>
+
+              <div class="lyric-caption">
+                <div>
+                  <h3 id="lyricTitle">Lines</h3>
+                  <p id="lyricDesc">The line fills in, word by word. The word being sung takes the accent, then settles into the line.</p>
+                </div>
+                <p class="lyric-tip" id="lyricTip">Also on the notch lyric page and the full-screen desktop stage.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DESKTOP -->
+    <section class="section desktop-section" id="desktop">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow reveal">03 — On the desktop</p>
+          <h2 class="reveal" style="--d:.05s">The words belong<br><em>in the background.</em></h2>
+          <p class="section-lead reveal" style="--d:.1s">Turn on <strong>On the desktop</strong> and the current line fills the screen in the style you picked. It sits under your icons and behind every window, and it ignores clicks, so it never gets in your way.</p>
+        </header>
+
+        <div class="layer-demo reveal">
+          <div class="layer-screen">
+            <img src="assets/img/wallpaper.jpg" alt="" class="layer-bg">
+            <div class="layer-shade" aria-hidden="true"></div>
+            <div class="layer-top" aria-hidden="true">
+              <span class="lab-mb-left"><svg viewBox="0 0 36 26"><path d="M11.5 1h13c1.9 0 3.2 1 3.9 2.7l2 4.8c.8 1.8 1.3 3.7 1.3 5.6V16c0 5-4 9-9 9h-9.4c-5 0-9-4-9-9v-1.9c0-1.9.5-3.8 1.3-5.6l2-4.8C8.3 2 9.6 1 11.5 1Z" fill="currentColor"/></svg> Notch Player</span>
+              <span class="layer-top-date">9:41 AM</span>
+            </div>
+            <div class="desktop-icons layer-icons" aria-hidden="true">
+              <div class="d-icon"><span class="d-folder"></span><span>Demos</span></div>
+              <div class="d-icon"><span class="d-file"><i>LRC</i></span><span>lyrics.lrc</span></div>
+            </div>
+            <p class="layer-lyric" aria-hidden="true">we <span>are</span> <span class="is-on">golden</span> <span>in</span> <span>the</span> <span>afterglow</span></p>
+            <div class="layer-window lw-1" aria-hidden="true">
+              <div class="lw-bar"><span class="lw-dots"><i></i><i></i><i></i></span><span>Notes</span></div>
+              <div class="lw-body"><b>Tonight’s set</b><i style="width:82%"></i><i style="width:66%"></i><i style="width:74%"></i><i style="width:42%"></i></div>
+            </div>
+            <div class="layer-window lw-2" aria-hidden="true">
+              <div class="lw-bar"><span class="lw-dots"><i></i><i></i><i></i></span><span>Music</span></div>
+              <div class="lw-body lw-music"><span class="lw-cover"></span><div><b>Afterglow</b><i style="width:86%"></i><i style="width:58%"></i></div><span class="lw-eq"><em></em><em></em><em></em></span></div>
+            </div>
+            <div class="layer-dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="layer-caption"><span class="live-dot"></span> Lyrics sit above the wallpaper and behind your windows. The overlay ignores clicks.</div>
+        </div>
+
+        <div class="desktop-grid">
+          <article class="desktop-card reveal">
+            <div class="dc-visual dc-all" aria-hidden="true">
+              <span class="dc-screen"><i></i><i></i><i></i></span>
+              <span class="dc-screen"><i></i><i></i><i></i></span>
+              <span class="dc-screen"><i></i><i></i><i></i></span>
+            </div>
+            <h3>All desktops</h3>
+            <p>Show the words on every desktop at the same time.</p>
+          </article>
+          <article class="desktop-card reveal" style="--d:.05s">
+            <div class="dc-visual dc-follow" aria-hidden="true">
+              <span class="dc-screen is-dim"><i></i><i></i><i></i></span>
+              <span class="dc-arrow">→</span>
+              <span class="dc-screen is-live"><i></i><i></i><i></i></span>
+            </div>
+            <h3>Follow the active desktop</h3>
+            <p>Move the lyrics to whichever desktop you switch to.</p>
+          </article>
+          <article class="desktop-card reveal" style="--d:.1s">
+            <div class="dc-visual dc-pin" aria-hidden="true">
+              <span class="dc-screen is-live"><i></i><i></i><i></i></span>
+              <span class="dc-pin-mark"><svg viewBox="0 0 24 24"><path d="M8 4h8l-1.2 5.6 3.2 3.2v1.4H6v-1.4l3.2-3.2L8 4Zm4 10.2V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+            </div>
+            <h3>Pin one desktop</h3>
+            <p>Keep the words on the desktop you pick, even when you switch away.</p>
+          </article>
+          <article class="desktop-card reveal" style="--d:.15s">
+            <div class="dc-visual dc-offset" aria-hidden="true">
+              <span class="dc-time">−0.1 s</span>
+              <span class="dc-timeline"><i></i></span>
+              <span class="dc-time">+0.1 s</span>
+            </div>
+            <h3>Nudge the timing</h3>
+            <p>Move the words up to half a second earlier or later with <kbd>⌘[</kbd> and <kbd>⌘]</kbd>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOUND -->
+    <section class="section sound-section" id="sound">
+      <div class="container">
+        <header class="section-head center">
+          <p class="eyebrow reveal">04 — Feel it</p>
+          <h2 class="reveal" style="--d:.05s">See the beat. <em>Shape the sound.</em></h2>
+          <p class="section-lead reveal" style="--d:.1s">Two optional extras that read Music and Spotify’s audio in memory. Switch them on only when you want them. Nothing is recorded.</p>
+        </header>
+
+        <article class="feature-card reveal" id="beat-glow">
+          <div class="feature-copy">
+            <p class="eyebrow">Beat Glow</p>
+            <h3>Light that moves<br><em>with the music.</em></h3>
+            <p>A glow wraps the edges of your screen and flares with the beat. Pick one of four looks. It sits above the wallpaper and below your windows, and it starts only when you switch it on.</p>
+            <div class="control-group">
+              <span class="control-label">Glow style</span>
+              <div class="seg glow-picker" role="group" aria-label="Beat Glow style">
+                <button type="button" class="is-active" data-glow-style="rim" aria-pressed="true">Rim</button>
+                <button type="button" data-glow-style="edges" aria-pressed="false">Edges</button>
+                <button type="button" data-glow-style="corners" aria-pressed="false">Corners</button>
+                <button type="button" data-glow-style="sides" aria-pressed="false">Sides</button>
+              </div>
+            </div>
+            <ul class="check-list">
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Listens only to Music and Spotify.</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Reads loudness only. Audio is never recorded.</li>
+            </ul>
+          </div>
+
+          <div class="feature-visual">
+            <div class="glow-screen" id="glowScreen" data-glow="rim">
+              <img src="assets/img/wallpaper.jpg" alt="" class="glow-bg">
+              <div class="glow-overlay" aria-hidden="true">
+                <span class="glow-kicker">Beat Glow</span>
+                <strong id="glowStyleName">Rim</strong>
+                <span class="glow-sub">A line of light running round the screen</span>
+              </div>
+              <div class="glow-lines" aria-hidden="true">
+                <span class="g-rim"></span>
+                <span class="g-edge gt"></span><span class="g-edge gr"></span><span class="g-edge gb"></span><span class="g-edge glft"></span>
+                <span class="g-corner gtl"></span><span class="g-corner gtr"></span><span class="g-corner gbl"></span><span class="g-corner gbr"></span>
+                <span class="g-side gs-l"></span><span class="g-side gs-r"></span>
+              </div>
+            </div>
+            <p class="visual-caption"><span class="live-dot"></span> Live style preview <span class="slash">/</span> <span id="glowCaption">Rim</span></p>
+          </div>
+        </article>
+
+        <article class="feature-card feature-eq reveal" id="equalizer">
+          <div class="feature-copy">
+            <p class="eyebrow">Equalizer</p>
+            <h3>Five bands.<br><em>Your sound.</em></h3>
+            <p>Shape how Apple Music and Spotify sound with five bands from deep bass to airy highs. Start from a preset, then drag any band from −12 to +12 dB. Lower the preamp to leave headroom for boosts.</p>
+            <ul class="check-list">
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Real peaking filters at 60 Hz, 250 Hz, 1 kHz, 4 kHz, and 12 kHz.</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Filtered in memory. Never recorded.</li>
+            </ul>
+            <p class="feature-footnote">Sub is the bass you feel, low is its warmth, mid carries voices and guitars, presence brings a voice closer, and air is the sparkle on top.</p>
+          </div>
+
+          <div class="feature-visual">
+            <div class="eq-deck" id="eqDeck">
+              <div class="eq-head">
+                <div class="eq-head-title"><strong>Equalizer</strong><span>Music &amp; Spotify</span></div>
+                <span class="eq-status"><i></i> Active</span>
+              </div>
+              <div class="eq-bands" aria-label="Equalizer bands">
+                <label class="eq-band">
+                  <output class="eq-val" data-eq-val="0">+7.0</output>
+                  <input type="range" min="-12" max="12" step="0.5" value="7" data-band="0" aria-label="Sub, 60 Hz">
+                  <span class="eq-name">Sub</span><span class="eq-hz">60 Hz</span>
+                </label>
+                <label class="eq-band">
+                  <output class="eq-val" data-eq-val="1">+4.0</output>
+                  <input type="range" min="-12" max="12" step="0.5" value="4" data-band="1" aria-label="Low, 250 Hz">
+                  <span class="eq-name">Low</span><span class="eq-hz">250 Hz</span>
+                </label>
+                <label class="eq-band">
+                  <output class="eq-val" data-eq-val="2">0.0</output>
+                  <input type="range" min="-12" max="12" step="0.5" value="0" data-band="2" aria-label="Mid, 1 kilohertz">
+                  <span class="eq-name">Mid</span><span class="eq-hz">1 kHz</span>
+                </label>
+                <label class="eq-band">
+                  <output class="eq-val" data-eq-val="3">-1.0</output>
+                  <input type="range" min="-12" max="12" step="0.5" value="-1" data-band="3" aria-label="Presence, 4 kilohertz">
+                  <span class="eq-name">Presence</span><span class="eq-hz">4 kHz</span>
+                </label>
+                <label class="eq-band">
+                  <output class="eq-val" data-eq-val="4">0.0</output>
+                  <input type="range" min="-12" max="12" step="0.5" value="0" data-band="4" aria-label="Air, 12 kilohertz">
+                  <span class="eq-name">Air</span><span class="eq-hz">12 kHz</span>
+                </label>
+              </div>
+              <div class="eq-preamp">
+                <label for="eqPreamp">Preamp</label>
+                <input id="eqPreamp" type="range" min="-12" max="0" step="0.5" value="0">
+                <output id="preampVal">0.0 dB</output>
+              </div>
+              <div class="eq-foot">
+                <div class="eq-presets" role="group" aria-label="Equalizer presets">
+                  <button type="button" data-preset="flat" aria-pressed="false">Flat</button>
+                  <button type="button" class="is-active" data-preset="bass" aria-pressed="true">Bass</button>
+                  <button type="button" data-preset="vocal" aria-pressed="false">Vocal</button>
+                  <button type="button" data-preset="bright" aria-pressed="false">Bright</button>
+                  <button type="button" data-preset="warm" aria-pressed="false">Warm</button>
+                </div>
+                <span class="eq-curve" id="eqCurve">Bass</span>
+                <button type="button" class="eq-reset" id="eqReset">Reset</button>
+              </div>
+            </div>
+            <p class="visual-caption"><span class="live-dot"></span> Interactive demo <span class="slash">/</span> pick a preset or drag a band</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- MORE / DASHBOARD -->
+    <section class="section details-section" id="details">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow reveal">05 — The finer details</p>
+          <h2 class="reveal" style="--d:.05s">Small touches.<br><em>Quietly done.</em></h2>
+          <p class="section-lead reveal" style="--d:.1s">A native Dashboard, a menu-bar companion, your own lyric files, and permissions that always ask first.</p>
+        </header>
+
+        <div class="bento-grid">
+          <article class="bento bento-dash reveal">
+            <div class="bento-copy">
+              <p class="eyebrow">Dashboard</p>
+              <h3>Every setting in one calm window.</h3>
+              <p>Pick styles, tune the sound, check permissions, and see what is playing. The Dashboard follows the system look, or takes a color of its own.</p>
+            </div>
+            <div class="dash-mock" aria-hidden="true">
+              <div class="dash-side">
+                <span class="dash-side-title">Notch Player</span>
+                <span class="dash-item">Now Playing</span>
+                <span class="dash-item is-active">Island</span>
+                <span class="dash-item">Desktop</span>
+                <span class="dash-item">Lyrics</span>
+                <span class="dash-item">Sound</span>
+                <span class="dash-item">Beat Glow</span>
+                <span class="dash-item">Setup</span>
+                <span class="dash-item">General</span>
+              </div>
+              <div class="dash-main">
+                <div class="dash-head"><strong>Island</strong><span>The notch, or an oval under the top edge</span></div>
+                <div class="dash-label">Shape</div>
+                <div class="dash-cards">
+                  <div class="dash-card is-active"><b>Classic</b><span>Round the notch, from the top edge</span></div>
+                  <div class="dash-card"><b>Floating</b><span>An oval just under the top, like on iPhone</span></div>
+                </div>
+                <div class="dash-row"><span>Cover</span><div class="dash-seg"><i class="is-active">Big Cover</i><i>Small Cover</i></div></div>
+                <p class="dash-note">Hover the island to peek. Click it to open the player.</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="bento bento-tint reveal" style="--d:.05s">
+            <p class="eyebrow">Dashboard colors</p>
+            <h3>Dress it in the album.</h3>
+            <p>Stay neutral with gray, black, or white. Or let the Dashboard take a soft wash from the cover of the song that is playing.</p>
+            <div class="tint-row" aria-hidden="true">
+              <div class="tint tint-gray"><span class="tint-bar"><i></i><i></i></span><b>Gray</b></div>
+              <div class="tint tint-black"><span class="tint-bar"><i></i><i></i></span><b>Black</b></div>
+              <div class="tint tint-white"><span class="tint-bar"><i></i><i></i></span><b>White</b></div>
+              <div class="tint tint-album"><span class="tint-bar"><i></i><i></i></span><b>Album</b></div>
+            </div>
+          </article>
+
+          <article class="bento bento-sources reveal">
+            <p class="eyebrow">Lyrics sources</p>
+            <h3>Words that find you.</h3>
+            <ul class="source-list">
+              <li><span class="source-tag">01 · Local</span><div><b>Your <code>.lrc</code> files</b><span>A file next to a Music track, or <code>Artist - Title.lrc</code> in your lyrics folder.</span></div></li>
+              <li><span class="source-tag">02 · LRCLIB</span><div><b>Online lookup</b><span>Matches the closest timed version, word-stamped or line-timed.</span></div></li>
+              <li><span class="source-tag">03 · NetEase</span><div><b>Fallback catalog</b><span>Steps in when LRCLIB does not have the song.</span></div></li>
+            </ul>
+            <p class="bento-note">Cached after the first lookup. Chinese, Japanese, Hebrew, and other scripts wrap and time properly, too.</p>
+          </article>
+
+          <article class="bento bento-menu reveal" style="--d:.05s">
+            <div class="bento-copy">
+              <p class="eyebrow">Menu bar</p>
+              <h3>Always one click away.</h3>
+              <p>Show or hide the notch, open the Dashboard, toggle desktop lyrics, and line up the words without opening a window.</p>
+            </div>
+            <div class="menu-mock" aria-hidden="true">
+              <div class="menu-row"><span>Show Notch</span></div>
+              <div class="menu-sep"></div>
+              <div class="menu-row"><span>Dashboard…</span><kbd>⌘,</kbd></div>
+              <div class="menu-row"><span>Lyrics on the Desktop</span><span class="menu-check"><svg class="icon"><use href="#i-check"/></svg></span></div>
+              <div class="menu-row is-muted"><span>Lyric Offset: ±0.0 s</span></div>
+              <div class="menu-row"><span>Earlier Lyrics</span><kbd>⌘[</kbd></div>
+              <div class="menu-row"><span>Later Lyrics</span><kbd>⌘]</kbd></div>
+              <div class="menu-sep"></div>
+              <div class="menu-row"><span>Quit Notch Player</span><kbd>⌘Q</kbd></div>
+            </div>
+          </article>
+
+          <div class="privacy-strip reveal">
+            <div class="privacy-head">
+              <span class="privacy-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+              <div><strong>Private by design.</strong><span>No account. No sign-in. No recordings.</span></div>
+            </div>
+            <ul>
+              <li>Audio is filtered and measured in memory, never saved.</li>
+              <li>Beat Glow and the equalizer stay off until you switch them on.</li>
+              <li>Automation access is used only to read and control Music and Spotify.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD -->
+    <section class="download" id="download">
+      <div class="container">
+        <div class="download-card reveal">
+          <div class="download-glow" aria-hidden="true"></div>
+          <div class="download-copy">
+            <p class="eyebrow dark">Download</p>
+            <h2>Put your music<br><em>in the notch.</em></h2>
+            <p>Notch Player 0.1.0 is ready for your Mac. Download the app, drag it into Applications, and play your next song from the top of the screen.</p>
+            <div class="download-actions">
+              <a class="btn btn-dark btn-large" href="downloads/NotchPlayer-0.1.0-macOS.zip" download data-download>
+                <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+                Download for Mac
+                <span class="btn-size">4.4 MB</span>
+              </a>
+              <span class="download-file">NotchPlayer-0.1.0-macOS.zip</span>
+            </div>
+            <ul class="download-meta">
+              <li>Version 0.1.0</li>
+              <li>macOS 14 Sonoma+</li>
+              <li>Apple silicon</li>
+              <li>No account</li>
+            </ul>
+          </div>
+
+          <aside class="install-card" aria-label="Install steps">
+            <div class="install-head"><span>Install in four steps</span><span class="install-time">about a minute</span></div>
+            <ol class="install-steps">
+              <li>
+                <span class="step-n">01</span>
+                <div><b>Download and unzip</b><p>The archive contains <code>Notch Player.app</code>.</p></div>
+              </li>
+              <li>
+                <span class="step-n">02</span>
+                <div><b>Move it to Applications</b><p>Drag the app into your Applications folder.</p></div>
+              </li>
+              <li>
+                <span class="step-n">03</span>
+                <div><b>Open it</b><p>This build is signed locally, not notarized. If macOS asks, Control-click the app and choose <strong>Open</strong>.</p></div>
+              </li>
+              <li>
+                <span class="step-n">04</span>
+                <div><b>Allow Music or Spotify</b><p>macOS asks once for Automation access. Beat Glow and the equalizer ask separately when you switch them on.</p></div>
+              </li>
+            </ol>
+            <div class="install-foot"><span class="live-dot"></span> Apple Music or Spotify is needed to play music.</div>
+            <details class="checksum">
+              <summary>Verify download (SHA-256)</summary>
+              <code>ed02e769b0b181c23fc41019357c0d74652d31e3eb82cae2a513d0e02b313ddc</code>
+            </details>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="Back to top">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 26"><use href="#i-brand"/></svg></span>
+          <span class="brand-name">Notch Player</span>
+        </a>
+        <p>Music, lyrics, and light — made for the top of your Mac.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="#island">Island</a>
+        <a href="#lyrics">Lyrics</a>
+        <a href="#desktop">Desktop</a>
+        <a href="#sound">Sound</a>
+        <a href="#beat-glow">Beat Glow</a>
+        <a href="#download">Download</a>
+      </nav>
+      <div class="footer-legal">
+        <span>© 2026 Notch Player. Version 0.1.0.</span>
+        <span>Not affiliated with Apple. Apple Music and Spotify are trademarks of their respective owners.</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+Monoton
+by Vernon Adams
+
+Source: https://fonts.google.com/specimen/Monoton
+Downloaded file: Monoton-Regular.ttf
+
+Licensed under the SIL Open Font License, Version 1.1.
+The full licence and copyright notice are in OFL-Monoton.txt beside this file.
+
+Monoton is used for the Neon Title lyric style. It has no Hebrew or Cyrillic
+coverage; those scripts are drawn from system glyph outlines in the same style.
