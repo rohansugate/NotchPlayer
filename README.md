@@ -4,6 +4,8 @@
 
 Notch Player is a tiny Mac music player that lives at the top of your screen. Control Apple Music and Spotify from the notch, see lyrics across your desktop in twelve styles, and feel the beat on the edges of your screen.
 
+**Website:** https://rohansugate.github.io/NotchPlayer/
+
 ![Notch Player poster](brag-output/brag.jpg)
 
 [Watch the launch video (20s, MP4)](brag-output/brag.mp4)
@@ -28,7 +30,7 @@ Notch Player is a tiny Mac music player that lives at the top of your screen. Co
 
 ## Download and install on your Mac
 
-1. Download `NotchPlayer-0.1.0-macOS.zip`. You can get it from the repo file [`site/downloads/NotchPlayer-0.1.0-macOS.zip`](site/downloads/NotchPlayer-0.1.0-macOS.zip) (click **Download raw file** on GitHub), or from the Download button on the [project site](site/index.html).
+1. Download `NotchPlayer-0.1.0-macOS.zip`. You can get it from the repo file [`site/downloads/NotchPlayer-0.1.0-macOS.zip`](site/downloads/NotchPlayer-0.1.0-macOS.zip) (click **Download raw file** on GitHub), or from the Download button on the [live site](https://rohansugate.github.io/NotchPlayer/).
 2. Unzip the file. It contains `Notch Player.app`.
 3. Drag `Notch Player.app` into your **Applications** folder.
 4. Open the app from Applications. This build is signed locally, not notarized. If macOS blocks it, Control-click the app, choose **Open**, then confirm **Open**.
