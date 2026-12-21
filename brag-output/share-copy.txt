@@ -1,0 +1,1 @@
+Your music, right in the notch. Notch Player is a tiny Mac player that controls Apple Music and Spotify from the notch, paints lyrics across your desktop in twelve styles, and lights the screen edges with the beat. No account, no sign-in, no recordings.

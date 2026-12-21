@@ -1,0 +1,172 @@
+<template id="hook-template">
+  <style>
+    @font-face { font-family: 'Playfair Display'; src: url('assets/fonts/PlayfairDisplay-Variable.ttf') format('truetype'); font-weight: 400 900; font-style: normal; }
+    @font-face { font-family: 'Playfair Display'; src: url('assets/fonts/PlayfairDisplay-Italic-Variable.ttf') format('truetype'); font-weight: 400 900; font-style: italic; }
+    @font-face { font-family: 'DM Mono'; src: url('assets/fonts/DMMono-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'DM Mono'; src: url('assets/fonts/DMMono-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; }
+
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #070708;
+      color: #f5f1e8;
+      font-family: 'DM Mono', monospace;
+      overflow: hidden;
+    }
+    #hook-stage { position: absolute; inset: 0; }
+
+    #hook-bg { position: absolute; inset: 0; transform-origin: center; }
+    #hook-bg .wall { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+    #hook-bg .dim { position: absolute; inset: 0; background: #070708; opacity: 0.58; }
+    #hook-bg .vignette {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 68%, rgba(255, 107, 74, 0.20) 0%, rgba(7, 7, 8, 0) 58%);
+    }
+
+    .menubar {
+      position: absolute; top: 0; left: 0; right: 0; height: 58px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 36px;
+      background: rgba(10, 10, 12, 0.74);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 28px; color: #e8e3d9; letter-spacing: 0.01em;
+    }
+    .mb-left, .mb-right { display: flex; align-items: center; gap: 26px; }
+    .mb-left svg { width: 27px; height: 20px; }
+    .mb-left strong { font-weight: 500; color: #f5f1e8; }
+
+    #notch-wrap { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: center; z-index: 5; }
+    #notch-pill {
+      position: absolute; top: 0; left: 50%; margin-left: -110px;
+      width: 220px; height: 34px; background: #000;
+      border-radius: 0 0 22px 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+    #island-card {
+      position: absolute; top: 0; left: 50%; margin-left: -280px;
+      width: 560px; height: 254px;
+      background: #0b0b0e;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-top: 0;
+      border-radius: 0 0 36px 36px;
+      box-shadow: 0 34px 90px rgba(0, 0, 0, 0.7);
+      padding: 20px 30px 18px;
+      box-sizing: border-box;
+      transform-origin: top center;
+      opacity: 0;
+    }
+    .track-row { display: flex; align-items: center; gap: 20px; }
+    .cover { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; flex: none; }
+    .track-meta { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .track-title { font-family: 'Playfair Display', serif; font-size: 36px; font-weight: 700; line-height: 1.05; color: #f5f1e8; }
+    .track-artist { font-size: 28px; color: #a7a39c; }
+    .eq { display: flex; align-items: flex-end; gap: 5px; height: 30px; align-self: flex-end; margin-bottom: 6px; }
+    .eq i { display: block; width: 5px; border-radius: 3px; background: #ffb07a; }
+    .eq i:nth-child(1) { height: 14px; }
+    .eq i:nth-child(2) { height: 26px; }
+    .eq i:nth-child(3) { height: 19px; }
+    .progress-row { display: flex; align-items: center; gap: 14px; margin-top: 12px; font-size: 28px; color: #a7a39c; }
+    .progress-track { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+    .progress-fill { display: block; width: 100%; height: 100%; background: #ff8a5c; transform-origin: left center; transform: scaleX(0.38); }
+    .controls { display: flex; align-items: center; justify-content: center; gap: 30px; margin-top: 10px; }
+    .ctl { width: 28px; height: 28px; color: #ddd8ce; }
+    .ctl svg { width: 100%; height: 100%; }
+    .ctl-play {
+      width: 52px; height: 52px; border-radius: 50%; background: #f5f1e8; color: #0b0b0e;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ctl-play svg { width: 24px; height: 24px; }
+
+    #hook-copy { position: absolute; left: 0; right: 0; top: 470px; text-align: center; }
+    #hook-eyebrow {
+      display: inline-flex; align-items: center; gap: 12px;
+      font-size: 28px; letter-spacing: 0.12em; text-transform: uppercase; color: #fff1e4;
+      margin-bottom: 22px; padding: 8px 24px; border-radius: 999px;
+      background: rgba(7, 7, 8, 0.86); border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    #hook-eyebrow .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff6b4a; display: inline-block; }
+    #hook-eyebrow .slash { opacity: 0.45; }
+    #hook-title {
+      font-family: 'Playfair Display', serif; font-weight: 700;
+      font-size: 124px; line-height: 1.03; letter-spacing: -0.02em;
+      color: #f5f1e8;
+    }
+    #hook-title .line { display: block; }
+    #hook-title em { font-style: italic; font-weight: 600; color: #ffb07a; }
+  </style>
+
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div id="hook-stage" class="clip" data-start="0" data-duration="3.5" data-track-index="0">
+      <div id="hook-bg" data-layout-ignore>
+        <img class="wall" src="assets/img/wallpaper.jpg" alt="" />
+        <div class="dim"></div>
+        <div class="vignette"></div>
+      </div>
+
+      <div class="menubar" id="hook-menubar">
+        <div class="mb-left">
+          <svg viewBox="0 0 36 26" aria-hidden="true"><path d="M11 1h14c2.2 0 4.1 1.3 4.9 3.4l1.8 4.7c.7 1.9 1.1 3.9 1.1 5.9V18c0 3.9-3.1 7-7 7H10.2c-3.9 0-7-3.1-7-7v-3c0-2 .4-4 1.1-5.9L6.1 4.4C6.9 2.3 8.8 1 11 1Z" fill="#f5f1e8"/><path d="M15.4 9.1v7.8c0 .8.9 1.2 1.5.8l6.2-3.9c.6-.4.6-1.2 0-1.6l-6.2-3.9c-.6-.4-1.5 0-1.5.8Z" fill="#0b0b0e"/></svg>
+          <strong>Notch Player</strong>
+        </div>
+        <div class="mb-right">
+          <span>Tue 15 Dec</span>
+          <span>9:41 AM</span>
+        </div>
+      </div>
+
+      <div id="notch-wrap">
+        <div id="notch-pill"></div>
+        <div id="island-card">
+          <div class="card-in" id="hook-card-in">
+            <div class="track-row">
+              <img class="cover" src="assets/img/cover-afterglow.jpg" alt="Afterglow album cover" />
+              <div class="track-meta">
+                <span class="track-title">Afterglow</span>
+                <span class="track-artist">Mira Vale</span>
+              </div>
+              <div class="eq" aria-hidden="true"><i></i><i></i><i></i></div>
+            </div>
+            <div class="progress-row">
+              <span>1:24</span>
+              <div class="progress-track"><span class="progress-fill" id="hook-progress"></span></div>
+              <span>3:42</span>
+            </div>
+            <div class="controls" aria-hidden="true">
+              <span class="ctl"><svg viewBox="0 0 24 24"><rect x="4.5" y="5" width="2.4" height="14" rx="1.1" fill="currentColor"/><path d="M19 5.7v12.6c0 .8-.9 1.2-1.5.8L8.8 12.8a1 1 0 0 1 0-1.6l8.7-6.3c.6-.4 1.5 0 1.5.8Z" fill="currentColor"/></svg></span>
+              <span class="ctl ctl-play"><svg viewBox="0 0 24 24"><rect x="6.2" y="4.5" width="4" height="15" rx="1.4" fill="currentColor"/><rect x="13.8" y="4.5" width="4" height="15" rx="1.4" fill="currentColor"/></svg></span>
+              <span class="ctl"><svg viewBox="0 0 24 24"><rect x="17.1" y="5" width="2.4" height="14" rx="1.1" fill="currentColor"/><path d="M5 5.7v12.6c0 .8.9 1.2 1.5.8l8.7-6.3a1 1 0 0 0 0-1.6L6.5 4.9C5.9 4.5 5 4.9 5 5.7Z" fill="currentColor"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hook-copy">
+        <div id="hook-eyebrow"><span class="dot"></span>Notch Player for macOS <span class="slash">/</span> v0.1.0</div>
+        <h1 id="hook-title">
+          <span class="line" id="hook-line-1">Your music,</span>
+          <span class="line" id="hook-line-2"><em>right in the notch.</em></span>
+        </h1>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#hook-bg", { scale: 1.07 }, { scale: 1.0, duration: 3.5, ease: "power1.out" }, 0);
+    tl.fromTo("#hook-menubar", { y: -50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power4.out" }, 0);
+    tl.fromTo("#notch-pill", { opacity: 0, scaleX: 0.5 }, { opacity: 1, scaleX: 1, duration: 0.4, ease: "power4.out" }, 0.05);
+    tl.fromTo("#hook-eyebrow", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.12);
+    tl.fromTo("#hook-line-1", { opacity: 0, filter: "blur(10px)", y: 20 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.45, ease: "power4.out" }, 0.22);
+    tl.fromTo("#hook-line-2", { opacity: 0, filter: "blur(10px)", y: 20 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.5, ease: "power4.out" }, 0.38);
+    tl.fromTo("#island-card", { opacity: 0, scaleY: 0.12 }, { opacity: 1, scaleY: 1, duration: 0.52, ease: "power4.out" }, 0.9);
+    tl.fromTo("#hook-card-in", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 1.12);
+    tl.fromTo("#hook-progress", { scaleX: 0.05 }, { scaleX: 0.38, duration: 0.7, ease: "power2.out" }, 1.2);
+
+    tl.to(["#hook-eyebrow", "#hook-line-1", "#hook-line-2"], { opacity: 0, y: -16, filter: "blur(6px)", duration: 0.22, ease: "power2.in", stagger: 0.03 }, 3.1);
+    tl.to("#island-card", { opacity: 0, scaleY: 0.86, duration: 0.22, ease: "power2.in" }, 3.12);
+    tl.to("#notch-pill", { opacity: 0, duration: 0.2, ease: "power1.in" }, 3.12);
+
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

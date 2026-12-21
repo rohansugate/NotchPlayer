@@ -2,3 +2,4 @@
 build/
 .DS_Store
 server/stub-key.json
+brag-output/composition/.hyperframes/

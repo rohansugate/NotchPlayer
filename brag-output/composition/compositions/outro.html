@@ -1,0 +1,92 @@
+<template id="outro-template">
+  <style>
+    @font-face { font-family: 'Playfair Display'; src: url('assets/fonts/PlayfairDisplay-Variable.ttf') format('truetype'); font-weight: 400 900; font-style: normal; }
+    @font-face { font-family: 'Playfair Display'; src: url('assets/fonts/PlayfairDisplay-Italic-Variable.ttf') format('truetype'); font-weight: 400 900; font-style: italic; }
+    @font-face { font-family: 'DM Mono'; src: url('assets/fonts/DMMono-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'DM Mono'; src: url('assets/fonts/DMMono-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; }
+
+    #root {
+      position: absolute; inset: 0; background: #070708; color: #f5f1e8;
+      font-family: 'DM Mono', monospace; overflow: hidden;
+    }
+    #outro-stage { position: absolute; inset: 0; }
+    #outro-orbs {
+      position: absolute; inset: 0; transform-origin: center;
+      background: radial-gradient(ellipse at 24% 18%, rgba(255, 107, 74, 0.26) 0%, rgba(7, 7, 8, 0) 46%),
+        radial-gradient(ellipse at 80% 82%, rgba(122, 140, 255, 0.20) 0%, rgba(7, 7, 8, 0) 48%),
+        radial-gradient(ellipse at 62% 4%, rgba(255, 176, 122, 0.16) 0%, rgba(7, 7, 8, 0) 40%);
+    }
+    #outro-inner { position: absolute; left: 0; right: 0; top: 200px; text-align: center; }
+
+    #outro-brand { display: inline-flex; align-items: center; gap: 22px; margin-bottom: 46px; }
+    #outro-brand svg { width: 96px; height: 70px; }
+    #outro-brand .wordmark {
+      font-family: 'DM Mono', monospace; font-weight: 500; font-size: 31px;
+      letter-spacing: 0.24em; color: #f5f1e8; text-transform: uppercase;
+    }
+
+    #outro-title {
+      font-family: 'Playfair Display', serif; font-weight: 800; font-size: 128px;
+      line-height: 1.03; letter-spacing: -0.02em; color: #f5f1e8;
+    }
+    #outro-title .line { display: block; }
+    #outro-title em { font-style: italic; font-weight: 600; color: #ffb07a; }
+
+    #outro-btn {
+      display: inline-flex; align-items: center; gap: 14px;
+      margin-top: 48px; padding: 22px 48px; border-radius: 999px;
+      background: #f5f1e8; color: #0b0b0c;
+      font-family: 'DM Mono', monospace; font-weight: 500; font-size: 28px; letter-spacing: 0.01em;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+    }
+    #outro-btn svg { width: 30px; height: 30px; }
+
+    #outro-meta { margin-top: 30px; font-size: 28px; color: #c7c2b8; letter-spacing: 0.01em; }
+    #outro-repo { margin-top: 12px; font-size: 28px; color: #a7a39c; letter-spacing: 0.02em; }
+  </style>
+
+  <div id="root" data-composition-id="outro" data-width="1920" data-height="1080">
+    <div id="outro-stage" class="clip" data-start="0" data-duration="3.5" data-track-index="0">
+      <div id="outro-orbs" data-layout-ignore></div>
+
+      <div id="outro-inner">
+        <div id="outro-brand">
+          <svg viewBox="0 0 36 26" aria-hidden="true">
+            <path d="M11 1h14c2.2 0 4.1 1.3 4.9 3.4l1.8 4.7c.7 1.9 1.1 3.9 1.1 5.9V18c0 3.9-3.1 7-7 7H10.2c-3.9 0-7-3.1-7-7v-3c0-2 .4-4 1.1-5.9L6.1 4.4C6.9 2.3 8.8 1 11 1Z" fill="#f5f1e8"/>
+            <path d="M15.4 9.1v7.8c0 .8.9 1.2 1.5.8l6.2-3.9c.6-.4.6-1.2 0-1.6l-6.2-3.9c-.6-.4-1.5 0-1.5.8Z" fill="#070708"/>
+          </svg>
+          <span class="wordmark">Notch Player</span>
+        </div>
+
+        <h2 id="outro-title">
+          <span class="line" id="outro-line-1">Put your music</span>
+          <span class="line" id="outro-line-2"><em>in the notch.</em></span>
+        </h2>
+
+        <div id="outro-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4.2-4.2M12 14l-4.2-4.2M4.5 17.5v1.2A2.3 2.3 0 0 0 6.8 21h10.4a2.3 2.3 0 0 0 2.3-2.3v-1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download for Mac
+        </div>
+
+        <div id="outro-meta">macOS 14 Sonoma or later &nbsp;·&nbsp; Apple silicon &nbsp;·&nbsp; No account</div>
+        <div id="outro-repo">github.com/rohansugate/NotchPlayer</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#outro-orbs", { scale: 1.0 }, { scale: 1.08, duration: 3.5, ease: "power1.out" }, 0);
+
+    // beat-locked: 17.02s (strong cue) — logo lands on the outro downbeat
+    tl.fromTo("#outro-brand", { opacity: 0.55, scale: 1.12, y: -14 }, { opacity: 1, scale: 1, y: 0, duration: 0.52, ease: "power4.out" }, 0);
+    tl.fromTo("#outro-line-1", { opacity: 0, filter: "blur(12px)", y: 26 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.5, ease: "power4.out" }, 0.24);
+    tl.fromTo("#outro-line-2", { opacity: 0, filter: "blur(12px)", y: 26 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.5, ease: "power4.out" }, 0.36);
+    tl.fromTo("#outro-btn", { opacity: 0, y: 24, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "power4.out" }, 0.82);
+    tl.fromTo("#outro-meta", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 1.02);
+    tl.fromTo("#outro-repo", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 1.14);
+
+    window.__timelines["outro"] = tl;
+  </script>
+</template>

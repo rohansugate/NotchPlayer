@@ -1,0 +1,227 @@
+<template id="sound-template">
+  <style>
+    @font-face { font-family: 'Playfair Display'; src: url('assets/fonts/PlayfairDisplay-Variable.ttf') format('truetype'); font-weight: 400 900; font-style: normal; }
+    @font-face { font-family: 'Playfair Display'; src: url('assets/fonts/PlayfairDisplay-Italic-Variable.ttf') format('truetype'); font-weight: 400 900; font-style: italic; }
+    @font-face { font-family: 'DM Mono'; src: url('assets/fonts/DMMono-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'DM Mono'; src: url('assets/fonts/DMMono-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; }
+
+    #root {
+      position: absolute; inset: 0; background: #070708; color: #f5f1e8;
+      font-family: 'DM Mono', monospace; overflow: hidden;
+    }
+    #sound-stage { position: absolute; inset: 0; }
+    #wall { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+    #dim { position: absolute; inset: 0; background: #070708; opacity: 0.56; }
+
+    /* ---------- Part A: desktop ---------- */
+    .menubar {
+      position: absolute; top: 0; left: 0; right: 0; height: 58px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 36px; font-size: 28px; color: #e8e3d9;
+      background: rgba(10, 10, 12, 0.74);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09); z-index: 4;
+    }
+    .menubar .left { display: flex; align-items: center; gap: 12px; }
+    .menubar .left svg { width: 26px; height: 19px; }
+
+    #desk-head { position: absolute; left: 120px; top: 96px; width: 780px; z-index: 3; }
+    #desk-eyebrow { font-size: 28px; letter-spacing: 0.14em; text-transform: uppercase; color: #ffb07a; margin-bottom: 14px; }
+    #desk-title {
+      font-family: 'Playfair Display', serif; font-weight: 700; font-size: 78px;
+      line-height: 1.05; letter-spacing: -0.02em; color: #f5f1e8;
+    }
+    #desk-title .line { display: block; }
+    #desk-title em { font-style: italic; font-weight: 600; color: #ffb07a; }
+
+    #desk-lyric {
+      position: absolute; left: 0; right: 0; top: 478px; text-align: center; z-index: 2;
+      font-family: 'Playfair Display', serif; font-weight: 700; font-size: 118px; line-height: 1.1;
+      letter-spacing: -0.02em; color: #f5f1e8;
+    }
+    #desk-lyric .w { display: inline-block; margin: 0 8px; opacity: 0.24; }
+    #desk-lyric .w.on { color: #ffb07a; opacity: 1; }
+
+    .win {
+      position: absolute; width: 440px; background: #14141c; border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 18px; overflow: hidden; box-shadow: 0 26px 60px rgba(0, 0, 0, 0.5); z-index: 3;
+      box-sizing: border-box;
+    }
+    .win-bar {
+      height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 18px;
+      background: rgba(255, 255, 255, 0.05); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 28px; color: #ddd8ce; box-sizing: border-box;
+    }
+    .win-dots { display: flex; gap: 6px; margin-right: 6px; }
+    .win-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff6b4a; display: block; }
+    .win-dots i:nth-child(2) { background: #ffb07a; }
+    .win-dots i:nth-child(3) { background: #7a8cff; }
+    #win-notes { left: 1350px; top: 118px; height: 268px; }
+    #win-notes .win-body { padding: 18px 22px; }
+    #win-notes b { display: block; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 34px; color: #f5f1e8; margin-bottom: 14px; }
+    #win-notes .bar { display: block; height: 10px; border-radius: 5px; background: rgba(245, 241, 232, 0.28); margin-bottom: 11px; }
+    #win-music { left: 120px; top: 772px; }
+    #win-music .win-body { display: flex; align-items: center; gap: 16px; padding: 16px 22px; }
+    #win-music img { width: 76px; height: 76px; border-radius: 12px; object-fit: cover; }
+    #win-music .meta { flex: 1; }
+    #win-music .meta b { display: block; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 30px; color: #f5f1e8; margin-bottom: 8px; }
+    #win-music .meta .bar { display: block; height: 9px; border-radius: 5px; background: rgba(245, 241, 232, 0.28); margin-bottom: 8px; }
+    #win-music .eq { display: flex; align-items: flex-end; gap: 4px; height: 30px; }
+    #win-music .eq i { display: block; width: 4px; border-radius: 2px; background: #ffb07a; }
+    #win-music .eq i:nth-child(1) { height: 14px; }
+    #win-music .eq i:nth-child(2) { height: 28px; }
+    #win-music .eq i:nth-child(3) { height: 19px; }
+
+    /* ---------- Part B: Beat Glow ---------- */
+    #glowpart { position: absolute; inset: 0; opacity: 0; z-index: 5; }
+    #glow-wash-wrap { position: absolute; inset: 0; }
+    #glow-wash {
+      position: absolute; inset: 0; opacity: 0.5;
+      background: radial-gradient(ellipse at 50% 104%, rgba(255, 107, 74, 0.55) 0%, rgba(7, 7, 8, 0) 58%),
+        radial-gradient(ellipse at 50% -6%, rgba(122, 140, 255, 0.24) 0%, rgba(7, 7, 8, 0) 48%),
+        radial-gradient(ellipse at -6% 50%, rgba(255, 107, 74, 0.22) 0%, rgba(7, 7, 8, 0) 40%),
+        radial-gradient(ellipse at 106% 50%, rgba(255, 176, 122, 0.22) 0%, rgba(7, 7, 8, 0) 40%);
+    }
+    #glow-frame { position: absolute; inset: 22px; }
+    #glow-rim {
+      position: absolute; inset: 0; border-radius: 46px;
+      border: 5px solid #ff8a5c;
+      box-shadow: inset 0 0 56px rgba(255, 107, 74, 0.42), 0 0 46px rgba(255, 107, 74, 0.5);
+      opacity: 0.5;
+    }
+    #glow-head { position: absolute; left: 0; right: 0; top: 268px; text-align: center; }
+    #glow-eyebrow { font-size: 28px; letter-spacing: 0.14em; text-transform: uppercase; color: #ffb07a; margin-bottom: 20px; }
+    #glow-title {
+      font-family: 'Playfair Display', serif; font-weight: 700; font-size: 112px;
+      line-height: 1.04; letter-spacing: -0.02em; color: #f5f1e8;
+      text-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+    }
+    #glow-title .line { display: block; }
+    #glow-title em { font-style: italic; font-weight: 600; color: #ffc08f; }
+    #glow-pills { position: absolute; left: 0; right: 0; top: 700px; display: flex; justify-content: center; gap: 18px; }
+    .pill {
+      font-size: 28px; letter-spacing: 0.04em; padding: 14px 32px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.26); color: #ddd8ce; background: rgba(10, 10, 12, 0.55);
+    }
+    .pill.active { background: #f5f1e8; color: #0b0b0c; border-color: #f5f1e8; font-weight: 500; }
+  </style>
+
+  <div id="root" data-composition-id="sound" data-width="1920" data-height="1080">
+    <div id="sound-stage" class="clip" data-start="0" data-duration="5.5" data-track-index="0">
+      <img id="wall" src="assets/img/wallpaper.jpg" alt="" />
+      <div id="dim" data-layout-ignore></div>
+
+      <!-- Part A: desktop -->
+      <div id="desk">
+        <div class="menubar" id="desk-menubar">
+          <span class="left">
+            <svg viewBox="0 0 36 26" aria-hidden="true"><path d="M11 1h14c2.2 0 4.1 1.3 4.9 3.4l1.8 4.7c.7 1.9 1.1 3.9 1.1 5.9V18c0 3.9-3.1 7-7 7H10.2c-3.9 0-7-3.1-7-7v-3c0-2 .4-4 1.1-5.9L6.1 4.4C6.9 2.3 8.8 1 11 1Z" fill="#f5f1e8"/><path d="M15.4 9.1v7.8c0 .8.9 1.2 1.5.8l6.2-3.9c.6-.4.6-1.2 0-1.6l-6.2-3.9c-.6-.4-1.5 0-1.5.8Z" fill="#0b0b0e"/></svg>
+            Notch Player
+          </span>
+          <span>Tue 15 Dec &nbsp; 9:41 AM</span>
+        </div>
+
+        <div id="desk-head">
+          <div id="desk-eyebrow">03 — On the desktop</div>
+          <h2 id="desk-title">
+            <span class="line" id="desk-line-1">The words belong</span>
+            <span class="line" id="desk-line-2"><em>in the background.</em></span>
+          </h2>
+        </div>
+
+        <div class="win" id="win-notes">
+          <div class="win-bar"><span class="win-dots"><i></i><i></i><i></i></span><span>Notes</span></div>
+          <div class="win-body">
+            <b>Tonight’s set</b>
+            <span class="bar" style="width: 82%"></span>
+            <span class="bar" style="width: 66%"></span>
+            <span class="bar" style="width: 74%"></span>
+            <span class="bar" style="width: 42%"></span>
+          </div>
+        </div>
+
+        <div class="win" id="win-music">
+          <div class="win-bar"><span class="win-dots"><i></i><i></i><i></i></span><span>Music</span></div>
+          <div class="win-body">
+            <img src="assets/img/cover-afterglow.jpg" alt="" />
+            <div class="meta">
+              <b>Afterglow</b>
+              <span class="bar" style="width: 86%"></span>
+              <span class="bar" style="width: 58%"></span>
+            </div>
+            <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+        </div>
+
+        <div id="desk-lyric">
+          <span class="w">we</span><span class="w">are</span><span class="w on">golden</span><span class="w">in</span><span class="w">the</span><span class="w">afterglow</span>
+        </div>
+      </div>
+
+      <!-- Part B: Beat Glow -->
+      <div id="glowpart">
+        <div id="glow-wash-wrap" data-layout-ignore><div id="glow-wash"></div></div>
+        <div id="glow-frame" data-layout-ignore><div id="glow-rim"></div></div>
+        <div id="glow-head">
+          <div id="glow-eyebrow">04 — Feel it</div>
+          <h2 id="glow-title">
+            <span class="line" id="glow-line-1">See the beat.</span>
+            <span class="line" id="glow-line-2"><em>Shape the sound.</em></span>
+          </h2>
+        </div>
+        <div id="glow-pills">
+          <span class="pill active" id="pill-1">Rim</span>
+          <span class="pill" id="pill-2">Edges</span>
+          <span class="pill" id="pill-3">Corners</span>
+          <span class="pill" id="pill-4">Sides</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    /* ---------- Part A: desktop lyrics ---------- */
+    tl.fromTo("#desk-eyebrow", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.32, ease: "power3.out" }, 0.05);
+    tl.fromTo("#desk-line-1", { opacity: 0, filter: "blur(9px)", y: 18 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.4, ease: "power4.out" }, 0.1);
+    tl.fromTo("#desk-line-2", { opacity: 0, filter: "blur(9px)", y: 18 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.44, ease: "power4.out" }, 0.22);
+    tl.fromTo("#win-notes", { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.5, ease: "power4.out" }, 0.34);
+    tl.fromTo("#win-music", { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.5, ease: "power4.out" }, 0.46);
+
+    const deskWords = gsap.utils.toArray("#desk-lyric .w");
+    deskWords.forEach(function (word, i) {
+      tl.fromTo(word, { opacity: 0.24 }, { opacity: 1, duration: 0.26, ease: "power2.out" }, 0.3 + i * 0.15);
+    });
+    tl.fromTo("#desk-lyric .w.on", { color: "#f5f1e8" }, { color: "#ffb07a", duration: 0.22, ease: "power1.out" }, 0.3 + 2 * 0.15);
+
+    // Exit Part A
+    tl.to("#desk-menubar, #desk-eyebrow, #desk-line-1, #desk-line-2, #win-notes, #win-music, #desk-lyric", {
+      opacity: 0, y: -18, filter: "blur(6px)", duration: 0.2, ease: "power2.in", stagger: 0.02
+    }, 2.54);
+    tl.to("#dim", { opacity: 0.87, duration: 0.45, ease: "power2.inOut" }, 2.62);
+
+    /* ---------- Part B: Beat Glow ---------- */
+    tl.fromTo("#glowpart", { opacity: 0 }, { opacity: 1, duration: 0.26, ease: "power2.out" }, 2.74);
+    tl.fromTo("#glow-eyebrow", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.32, ease: "power3.out" }, 2.86);
+    tl.fromTo("#glow-line-1", { opacity: 0, filter: "blur(10px)", y: 20 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.42, ease: "power4.out" }, 2.93);
+    tl.fromTo("#glow-line-2", { opacity: 0, filter: "blur(10px)", y: 20 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.46, ease: "power4.out" }, 3.06);
+    gsap.utils.toArray("#glow-pills .pill").forEach(function (pill, i) {
+      tl.fromTo(pill, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 3.32 + i * 0.07);
+    });
+
+    // Audio-reactive: bass energy from assets (extracted at 30fps, 8 bands) drives the rim and wash.
+    const PULSES = [[2.85, 0.73], [2.95, 0.34], [3.05, 0.31], [3.15, 0.55], [3.25, 0.41], [3.35, 0.42], [3.45, 0.4], [3.55, 0.89], [3.65, 0.57], [3.75, 0.7], [3.85, 0.6], [3.95, 0.74], [4.05, 0.47], [4.15, 0.56], [4.25, 0.39], [4.35, 0.27], [4.45, 0.28], [4.55, 1.0], [4.65, 0.46], [4.75, 0.57], [4.85, 0.53], [4.95, 0.56], [5.05, 0.85], [5.15, 0.76], [5.25, 0.96], [5.35, 0.53], [5.45, 0.53]];
+    PULSES.forEach(function (p) {
+      if (p[0] > 5.25) return;
+      tl.to("#glow-rim", { opacity: 0.42 + 0.58 * p[1], duration: 0.1, ease: "power1.out" }, p[0]);
+      tl.to("#glow-wash", { opacity: 0.45 + 0.5 * p[1], duration: 0.1, ease: "power1.out" }, p[0]);
+    });
+
+    // Exit Part B
+    tl.to("#glow-eyebrow, #glow-line-1, #glow-line-2, #glow-pills .pill, #glow-frame, #glow-wash-wrap", {
+      opacity: 0, y: -14, filter: "blur(5px)", duration: 0.18, ease: "power2.in", stagger: 0.015
+    }, 5.28);
+
+    window.__timelines["sound"] = tl;
+  </script>
+</template>

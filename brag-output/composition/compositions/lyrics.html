@@ -1,0 +1,155 @@
+<template id="lyrics-template">
+  <style>
+    @font-face { font-family: 'Playfair Display'; src: url('assets/fonts/PlayfairDisplay-Variable.ttf') format('truetype'); font-weight: 400 900; font-style: normal; }
+    @font-face { font-family: 'Playfair Display'; src: url('assets/fonts/PlayfairDisplay-Italic-Variable.ttf') format('truetype'); font-weight: 400 900; font-style: italic; }
+    @font-face { font-family: 'DM Mono'; src: url('assets/fonts/DMMono-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'DM Mono'; src: url('assets/fonts/DMMono-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; }
+    @font-face { font-family: 'Monoton'; src: url('assets/fonts/Monoton-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'Press Start 2P'; src: url('assets/fonts/PressStart2P-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+
+    #root {
+      position: absolute; inset: 0; background: #070708; color: #f5f1e8;
+      font-family: 'DM Mono', monospace; overflow: hidden;
+    }
+    #lyrics-stage { position: absolute; inset: 0; }
+    #lyrics-glow {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 18% 8%, rgba(122, 140, 255, 0.14) 0%, rgba(7, 7, 8, 0) 46%),
+        radial-gradient(ellipse at 86% 92%, rgba(255, 107, 74, 0.18) 0%, rgba(7, 7, 8, 0) 52%);
+    }
+
+    #lyrics-head { position: absolute; left: 130px; top: 90px; }
+    #lyrics-eyebrow { font-size: 28px; letter-spacing: 0.14em; text-transform: uppercase; color: #ffb07a; margin-bottom: 16px; }
+    #lyrics-title {
+      font-family: 'Playfair Display', serif; font-weight: 700; font-size: 90px;
+      line-height: 1.04; letter-spacing: -0.02em; color: #f5f1e8;
+    }
+    #lyrics-title .line { display: block; }
+    #lyrics-title em { font-style: italic; font-weight: 600; color: #ffb07a; }
+
+    .cards { position: absolute; left: 130px; top: 432px; width: 1650px; height: 512px; }
+    .card {
+      position: absolute; top: 0; width: 390px; height: 512px;
+      background: #101013; border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 28px;
+      padding: 26px; box-sizing: border-box; opacity: 0;
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45);
+    }
+    #card-1 { left: 0; }
+    #card-2 { left: 420px; }
+    #card-3 { left: 840px; }
+    #card-4 { left: 1260px; }
+    .card-head { display: flex; align-items: baseline; gap: 12px; }
+    .card-num { font-size: 28px; color: #ffb07a; letter-spacing: 0.04em; }
+    .card-name { font-size: 28px; font-weight: 500; color: #f5f1e8; }
+    .card-mark { display: block; margin-top: 4px; font-size: 28px; color: #a7a39c; letter-spacing: 0.01em; }
+    .card-stage {
+      position: relative; margin-top: 18px; height: 350px; border-radius: 18px; overflow: hidden;
+    }
+
+    #card-1 .card-stage { background: #070709; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+    .lines-text {
+      font-family: 'Playfair Display', serif; font-weight: 700; font-size: 42px;
+      line-height: 1.3; text-align: center; color: #f5f1e8;
+    }
+    .lines-text .w { display: inline-block; margin: 0 3px; opacity: 0.26; }
+    .lines-text .w.on { color: #ffb07a; opacity: 1; }
+
+    #card-2 .card-stage { background: #050506; }
+    #card-2 .card-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+    #card-3 .card-stage {
+      background: radial-gradient(ellipse at 50% 50%, rgba(255, 107, 74, 0.22) 0%, rgba(8, 7, 12, 1) 74%);
+      display: flex; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box;
+    }
+    .neon-text {
+      font-family: 'Monoton', cursive; font-size: 35px; line-height: 1.5; text-align: center;
+      color: #ffd2a6; text-shadow: 0 0 14px rgba(255, 107, 74, 0.95), 0 0 40px rgba(255, 140, 90, 0.6);
+    }
+
+    #card-4 .card-stage {
+      background: radial-gradient(ellipse at 50% 78%, rgba(122, 140, 255, 0.22) 0%, rgba(9, 8, 18, 1) 72%);
+      display: flex; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box;
+    }
+    .arcade-text {
+      font-family: 'Press Start 2P', monospace; font-size: 28px; line-height: 1.8; text-align: center;
+      color: #aab7ff; text-shadow: 0 0 14px rgba(122, 140, 255, 0.75);
+    }
+  </style>
+
+  <div id="root" data-composition-id="lyrics" data-width="1920" data-height="1080">
+    <div id="lyrics-stage" class="clip" data-start="0" data-duration="4.5" data-track-index="0">
+      <div id="lyrics-glow" data-layout-ignore></div>
+
+      <div id="lyrics-head">
+        <div id="lyrics-eyebrow">02 — Lyrics everywhere</div>
+        <h2 id="lyrics-title">
+          <span class="line" id="lyrics-line-1">Twelve ways to</span>
+          <span class="line" id="lyrics-line-2"><em>see a song.</em></span>
+        </h2>
+      </div>
+
+      <div class="cards">
+        <div class="card" id="card-1">
+          <div class="card-head"><span class="card-num">01</span><span class="card-name">Lines</span></div>
+          <span class="card-mark">Word by word</span>
+          <div class="card-stage">
+            <div class="lines-text" id="lines-text">
+              <span class="w">we</span><span class="w">are</span><span class="w on" id="lines-golden">golden</span><span class="w">in</span><span class="w">the</span><span class="w">afterglow</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="card-2">
+          <div class="card-head"><span class="card-num">08</span><span class="card-name">Flowers</span></div>
+          <span class="card-mark">A garden</span>
+          <div class="card-stage">
+            <img src="assets/img/flowers-stage.png" alt="Flowers lyric style: a white serif line wrapped in red roses and blue vines on black paper." />
+          </div>
+        </div>
+
+        <div class="card" id="card-3">
+          <div class="card-head"><span class="card-num">09</span><span class="card-name">Neon Title</span></div>
+          <span class="card-mark">Lit sign</span>
+          <div class="card-stage">
+            <div class="neon-text">we are golden in the afterglow</div>
+          </div>
+        </div>
+
+        <div class="card" id="card-4">
+          <div class="card-head"><span class="card-num">11</span><span class="card-name">Arcade</span></div>
+          <span class="card-mark">8-bit cabinet</span>
+          <div class="card-stage">
+            <div class="arcade-text">we are golden in the afterglow</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#lyrics-eyebrow", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.06);
+    tl.fromTo("#lyrics-line-1", { opacity: 0, filter: "blur(9px)", y: 18 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.4, ease: "power4.out" }, 0.12);
+    tl.fromTo("#lyrics-line-2", { opacity: 0, filter: "blur(9px)", y: 18 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.44, ease: "power4.out" }, 0.24);
+
+    // Card arrivals snapped to beats: global 7.52, 8.02, 8.52, 9.02 (local 0.52, 1.02, 1.52, 2.02)
+    tl.fromTo("#card-1", { opacity: 0, y: 74, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "power4.out" }, 0.52);
+    tl.fromTo("#card-2", { opacity: 0, y: 74, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "power4.out" }, 1.02);
+    tl.fromTo("#card-3", { opacity: 0, y: 74, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "power4.out" }, 1.52);
+    tl.fromTo("#card-4", { opacity: 0, y: 74, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "power4.out" }, 2.02);
+
+    // Lines style: words fill in one at a time
+    const words = gsap.utils.toArray("#lines-text .w");
+    words.forEach(function (word, i) {
+      tl.fromTo(word, { opacity: 0.26 }, { opacity: 1, duration: 0.24, ease: "power2.out" }, 0.86 + i * 0.17);
+    });
+    tl.fromTo("#lines-golden", { color: "#f5f1e8" }, { color: "#ffb07a", duration: 0.2, ease: "power1.out" }, 0.86 + 2 * 0.17);
+
+    // Exit
+    tl.to("#lyrics-eyebrow, #lyrics-line-1, #lyrics-line-2", { opacity: 0, y: -16, filter: "blur(6px)", duration: 0.2, ease: "power2.in", stagger: 0.025 }, 4.14);
+    tl.to(".card", { opacity: 0, y: -26, filter: "blur(5px)", duration: 0.2, ease: "power2.in", stagger: 0.035 }, 4.1);
+
+    window.__timelines["lyrics"] = tl;
+  </script>
+</template>
