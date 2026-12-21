@@ -2689,7 +2689,7 @@ h1 em, h2 em, h3 em {
    Footer
    ========================================================================== */
 .footer { border-top: 1px solid var(--line); padding: 54px 0 44px; background: #060607; }
-.footer-inner { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 34px 60px; align-items: start; }
+.footer-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 34px 60px; align-items: start; }
 .footer-brand p { margin-top: 14px; font-size: 13.5px; line-height: 1.6; color: var(--muted); max-width: 300px; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: flex-end; padding-top: 4px; }
 .footer-links a { font: 400 11.5px/1.5 var(--mono); color: var(--muted); transition: color 0.2s; }
