@@ -303,6 +303,12 @@
       tip: 'The syntax colors change with the language; the words stay the same.',
       bg: [], accent: false, ticker: true, lang: true, extra: 'terminal',
     },
+    newspaper: {
+      name: 'Newspaper Match Cut',
+      desc: 'The line is cut into a headline clipping on a fresh front page. Each new line cuts to a new page layout, while the clipping stays in place.',
+      tip: 'The page behind the clipping changes with every line. The sung word is marked in yellow.',
+      bg: [], accent: false, ticker: true,
+    },
   };
 
   const TERMINAL_LANGS = {
@@ -322,6 +328,56 @@
     purple: { bright: '#c08bff', dark: '#781fc7' },
     pink: { bright: '#ff8cc2', dark: '#b81457' },
   };
+
+  // Album follows the cover: the hue that covers most of the sleeve wins, then
+  // it is kept light enough for the black theme and dark enough for the white.
+  // These two colours are the fallback when the browser will not sample the image.
+  const ALBUM_ACCENT = { black: '#7b60f0', white: '#1b1535' };
+  const toLinear = (channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  const luminance = (r, g, b) => 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  const rgbToHsb = (r, g, b) => {
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const delta = max - min;
+    let hue = 0;
+    if (delta > 0) {
+      if (max === r) hue = ((g - b) / delta) % 6;
+      else if (max === g) hue = (b - r) / delta + 2;
+      else hue = (r - g) / delta + 4;
+      hue = (hue / 6 + 1) % 1;
+    }
+    return { hue, saturation: max === 0 ? 0 : delta / max, brightness: max };
+  };
+  const hsbToRgb = (hue, saturation, brightness) => {
+    const channel = (n) => {
+      const k = (n + hue * 6) % 6;
+      return brightness - brightness * saturation * Math.max(0, Math.min(k, 4 - k, 1));
+    };
+    return [channel(5), channel(3), channel(1)];
+  };
+  const toHex = (r, g, b) => `#${[r, g, b]
+    .map((c) => Math.round(Math.max(0, Math.min(1, c)) * 255).toString(16).padStart(2, '0'))
+    .join('')}`;
+  const adjustCoverColor = (r, g, b, dark) => {
+    const hsb = rgbToHsb(r, g, b);
+    const saturation = Math.max(hsb.saturation, 0.6);
+    let brightness = dark ? Math.max(hsb.brightness, 0.82) : Math.min(hsb.brightness, 0.55);
+    const lumAt = (value) => {
+      const [rr, gg, bb] = hsbToRgb(hsb.hue, saturation, value);
+      return luminance(rr, gg, bb);
+    };
+    const needsStep = () => (dark
+      ? lumAt(brightness) < 0.18 && brightness < 1
+      : lumAt(brightness) > 0.18 && brightness > 0.1);
+    let steps = 0;
+    while (needsStep() && steps < 100) {
+      brightness += dark ? 0.02 : -0.02;
+      steps += 1;
+    }
+    const [rr, gg, bb] = hsbToRgb(hsb.hue, saturation, brightness);
+    return toHex(rr, gg, bb);
+  };
+
 
   const GARDEN_PAPERS = [
     ['Rose Noir', '#000000', '#ff1400'],
@@ -383,7 +439,7 @@
   };
 
   const effectiveTheme = (styleKey, bg) => {
-    if (styleKey === 'flowers' || styleKey === 'arcade' || styleKey === 'terminal') return 'black';
+    if (styleKey === 'flowers' || styleKey === 'arcade' || styleKey === 'terminal' || styleKey === 'newspaper') return 'black';
     if (styleKey === 'clouds') return ['black', 'white', 'sky'].includes(bg) ? bg : 'sky';
     return bg === 'white' ? 'white' : 'black';
   };
@@ -398,7 +454,7 @@
       return theme === 'white' ? '#111113' : '#f5f1e8';
     }
     const darkBoard = styleKey === 'arcade' || styleKey === 'neonTitle' || theme === 'black' || theme === 'sky';
-    if (accentKey === 'album') return darkBoard ? '#ffa06a' : '#2c55e6';
+    if (accentKey === 'album') return darkBoard ? ALBUM_ACCENT.black : ALBUM_ACCENT.white;
     return darkBoard ? ACCENT_HEX[accentKey].bright : ACCENT_HEX[accentKey].dark;
   };
 
@@ -650,8 +706,78 @@
     }
   });
 
+  // The accent swatch called Album uses the cover's main colour, the same
+  // rule as the app. If the image cannot be read, the fixed colours stay.
+  const sampleAlbumAccent = () => {
+    const image = new Image();
+    image.onload = () => {
+      try {
+        const side = 32;
+        const bucketCount = 24;
+        const canvas = document.createElement('canvas');
+        canvas.width = side;
+        canvas.height = side;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.drawImage(image, 0, 0, side, side);
+        const { data } = context.getImageData(0, 0, side, side);
+        const weight = new Array(bucketCount).fill(0);
+        const red = new Array(bucketCount).fill(0);
+        const green = new Array(bucketCount).fill(0);
+        const blue = new Array(bucketCount).fill(0);
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i] / 255;
+          const g = data[i + 1] / 255;
+          const b = data[i + 2] / 255;
+          const hsb = rgbToHsb(r, g, b);
+          if (!(hsb.saturation > 0.03 && hsb.brightness > 0.06)) continue;
+          const index = Math.min(bucketCount - 1, Math.floor(hsb.hue * bucketCount));
+          const bucketWeight = 0.15 + hsb.saturation;
+          weight[index] += bucketWeight;
+          red[index] += r * bucketWeight;
+          green[index] += g * bucketWeight;
+          blue[index] += b * bucketWeight;
+        }
+        // A hue split across two buckets counts as one family.
+        let best = -1;
+        let bestScore = 0;
+        for (let i = 0; i < bucketCount; i += 1) {
+          const score = weight[(i + bucketCount - 1) % bucketCount]
+            + weight[i]
+            + weight[(i + 1) % bucketCount];
+          if (score > bestScore) {
+            bestScore = score;
+            best = i;
+          }
+        }
+        if (best < 0) return;
+        let total = 0;
+        let sumR = 0;
+        let sumG = 0;
+        let sumB = 0;
+        for (let offset = -1; offset <= 1; offset += 1) {
+          const index = (best + offset + bucketCount) % bucketCount;
+          total += weight[index];
+          sumR += red[index];
+          sumG += green[index];
+          sumB += blue[index];
+        }
+        if (total <= 0) return;
+        const baseR = sumR / total;
+        const baseG = sumG / total;
+        const baseB = sumB / total;
+        ALBUM_ACCENT.black = adjustCoverColor(baseR, baseG, baseB, true);
+        ALBUM_ACCENT.white = adjustCoverColor(baseR, baseG, baseB, false);
+        if (state.accent === 'album') applyStyle(false);
+      } catch (error) {
+        // Keep the fixed cover colours.
+      }
+    };
+    image.src = 'assets/img/cover-afterglow.jpg';
+  };
+
   // Initialize the gallery.
   applyStyle(true);
+  sampleAlbumAccent();
 
   if (typeof prefersReduced.addEventListener === 'function') {
     prefersReduced.addEventListener('change', () => {
@@ -659,6 +785,58 @@
       applyStyle(true);
     });
   }
+
+  /* ------------------------------------------------------------------------
+     Album art desktop demo
+     ------------------------------------------------------------------------ */
+  const artScreen = $('#artScreen');
+  const artButtons = $$('#artSeg button');
+  const artLyrics = $('#artLyrics');
+  const artCaption = $('#artCaption');
+  const artBlur = $('#artBlur');
+  const artBlurGroup = $('#artBlurGroup');
+  const artBlurValue = $('#artBlurValue');
+  const ART_CAPTIONS = {
+    off: 'Off: the desktop keeps your wallpaper, with the lyrics on top.',
+    cover: 'Cover: the whole cover fits the screen, not cropped, over a soft blurred fill.',
+    blur: 'Blur: the cover becomes a soft, full-screen wash behind the words.',
+    vinyl: 'Vinyl: a spinning record with the cover as its centre label.',
+  };
+  const paintArt = () => {
+    const mode = artScreen.dataset.art;
+    const withLyrics = artLyrics.checked;
+    const blur = Math.max(0, Math.min(100, Number(artBlur.value) || 0));
+    artScreen.dataset.lyrics = withLyrics ? 'on' : 'off';
+    artScreen.style.setProperty('--art-blur', `${(blur * 0.36).toFixed(1)}px`);
+    artBlurValue.textContent = `${blur}%`;
+    artBlurGroup.hidden = mode !== 'custom';
+    if (mode === 'off') {
+      artCaption.textContent = withLyrics
+        ? 'Off: the desktop keeps your wallpaper, with the lyrics on top.'
+        : 'Off: no album art and no lyrics, so the desktop keeps your wallpaper.';
+      return;
+    }
+    const base = mode === 'custom'
+      ? `Custom: the blurred cover fills the screen at ${blur}%. Drag the slider to set how soft it is.`
+      : ART_CAPTIONS[mode];
+    artCaption.textContent = `${base}${withLyrics
+      ? ' The lyrics sit on top in any style.'
+      : ' The lyrics are off, so only the art shows.'}`;
+  };
+  artButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      artScreen.dataset.art = button.dataset.art;
+      artButtons.forEach((other) => {
+        const active = other === button;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      paintArt();
+    });
+  });
+  artLyrics.addEventListener('change', paintArt);
+  artBlur.addEventListener('input', paintArt);
+  paintArt();
 
   /* ------------------------------------------------------------------------
      Beat Glow style picker

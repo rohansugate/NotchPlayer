@@ -24,7 +24,8 @@ struct LyricsStageView: View {
             track: player.track,
             accent: settings.lyricAccent,
             cloudsBackdrop: settings.cloudsBackdrop,
-            albumBackground: settings.albumBackground
+            albumBackground: settings.albumBackground,
+            albumBlur: settings.albumBlur
         )
         // The stage window fills the display, but Arcade's words must not sit
         // under the menu bar or the Dock; the other styles stay edge to edge.

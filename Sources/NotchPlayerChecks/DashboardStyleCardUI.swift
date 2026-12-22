@@ -285,17 +285,20 @@ extension SelfTest {
         )
     }
 
-    /// The Desktop page's Album art row: its four pills sit above the fold and
-    /// clicking Cover, Blur and Vinyl writes the album art to the settings,
-    /// while Off turns it off again. It sits beside the lyrics switch so art
-    /// can stay on with the words off.
+    /// The Desktop page's Album art row: its five pills sit above the fold and
+    /// clicking Cover, Blur, Custom and Vinyl writes the album art to the
+    /// settings, while Off turns it off again. Choosing Custom shows the blur
+    /// slider. It sits beside the lyrics switch so art can stay on with the
+    /// words off.
     @MainActor
     static func checkAlbumBackdropUI() {
         let settings = AppSettings.shared
         let previousAlbum = settings.albumArtMode
+        let previousAlbumBlur = settings.albumBlur
         let previousDesktopLyrics = settings.showLyricsOnDesktop
         defer {
             settings.albumArtMode = previousAlbum
+            settings.albumBlur = previousAlbumBlur
             settings.showLyricsOnDesktop = previousDesktopLyrics
         }
         settings.albumArtMode = .off
@@ -366,13 +369,22 @@ extension SelfTest {
             }
         }
 
-        for choice in [AlbumArtMode.cover, .blur, .vinyl] {
+        for choice in [AlbumArtMode.cover, .blur, .custom, .vinyl] {
             clickPill(choice)
             expect(
                 "clicking \(choice.title) turns the album art on",
                 settings.albumArtMode == choice,
                 "got \(settings.albumBackground?.rawValue ?? "off")"
             )
+            if choice == .custom {
+                let slider = CheckFrames.regions["album-art-blur"]
+                let customRow = CheckFrames.regions["album-art-row"] ?? row
+                expect(
+                    "choosing Custom shows the blur slider above the fold",
+                    slider.map { customRow.contains($0) && visible.contains($0) } ?? false,
+                    "slider \(String(describing: slider)), row \(customRow)"
+                )
+            }
         }
         expect(
             "the lyric switch is separate from the album art",

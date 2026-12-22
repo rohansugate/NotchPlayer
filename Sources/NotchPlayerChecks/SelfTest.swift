@@ -2347,8 +2347,8 @@ enum SelfTest {
     /// so the words stay white on any sleeve.
     private static func checkAlbumBackdrop() {
         expect(
-            "album backgrounds offer the cover, the blurred cover and vinyl",
-            AlbumBackground.allCases == [.cover, .blur, .vinyl]
+            "album backgrounds offer the cover, the blurred cover, a custom blur and vinyl",
+            AlbumBackground.allCases == [.cover, .blur, .custom, .vinyl]
         )
         expect(
             "every album background has a name and a detail",
@@ -2357,8 +2357,8 @@ enum SelfTest {
             }
         )
         expect(
-            "the album art row offers Off, Cover, Blur and Vinyl",
-            AlbumArtMode.allCases.map(\.title) == ["Off", "Cover", "Blur", "Vinyl"]
+            "the album art row offers Off, Cover, Blur, Custom and Vinyl",
+            AlbumArtMode.allCases.map(\.title) == ["Off", "Cover", "Blur", "Custom", "Vinyl"]
         )
         expect(
             "every album art choice has a detail",
@@ -2369,16 +2369,19 @@ enum SelfTest {
             AlbumArtMode.off.album == nil
                 && AlbumArtMode.cover.album == .cover
                 && AlbumArtMode.blur.album == .blur
+                && AlbumArtMode.custom.album == .custom
                 && AlbumArtMode.vinyl.album == .vinyl
         )
         MainActor.assumeIsolated {
             let settings = AppSettings.shared
             let theme = settings.lyricsTheme
             let album = settings.albumArtMode
+            let albumBlur = settings.albumBlur
             let desktopLyrics = settings.showLyricsOnDesktop
             defer {
                 settings.albumArtMode = album
                 settings.lyricsTheme = theme
+                settings.albumBlur = albumBlur
                 settings.showLyricsOnDesktop = desktopLyrics
             }
             settings.lyricsTheme = .white
@@ -2399,6 +2402,28 @@ enum SelfTest {
             )
             settings.albumArtMode = .blur
             expect("choosing Blur stores it", settings.albumBackground == .blur)
+            settings.albumArtMode = .custom
+            expect(
+                "choosing Custom stores it and keeps the stored blur",
+                settings.albumBackground == .custom && settings.albumBlur == albumBlur
+            )
+            settings.albumBlur = 140
+            expect(
+                "the custom blur clamps to the top of its range",
+                settings.albumBlur == 100
+            )
+            settings.albumBlur = -5
+            expect(
+                "the custom blur clamps to the bottom of its range",
+                settings.albumBlur == 0
+            )
+            settings.albumBlur = 64.4
+            expect(
+                "the custom blur snaps to a whole percent and is stored for relaunch",
+                settings.albumBlur == 64
+                    && UserDefaults.standard.object(forKey: "np.albumBlur") as? Double == 64
+            )
+            settings.albumBlur = 50
             settings.albumArtMode = .vinyl
             expect("choosing Vinyl stores it", settings.albumBackground == .vinyl)
             settings.albumArtMode = .off
@@ -2490,11 +2515,24 @@ enum SelfTest {
                 "the look carries the sleeve for the backdrop",
                 look.artwork === cover && look.albumBackground == .cover
             )
+            let customLook = LyricsLook(
+                style: .lines,
+                theme: .black,
+                backdrop: .noir,
+                track: track,
+                albumBackground: .custom,
+                albumBlur: 80
+            )
+            expect(
+                "the look carries the custom blur amount",
+                customLook.albumBackground == .custom && customLook.albumBlur == 80
+            )
 
             let size = CGSize(width: 404, height: 184)
             @MainActor func backdrop(
                 _ style: LyricsStyle,
-                _ album: AlbumBackground?
+                _ album: AlbumBackground?,
+                blur: Double = 50
             ) -> Data? {
                 let view = LyricsBackdrop(
                     look: LyricsLook(
@@ -2502,7 +2540,8 @@ enum SelfTest {
                         theme: .black,
                         backdrop: .noir,
                         track: track,
-                        albumBackground: album
+                        albumBackground: album,
+                        albumBlur: blur
                     ),
                     paused: true
                 )
@@ -2525,6 +2564,15 @@ enum SelfTest {
                     && blurPixels != flatPixels && vinylPixels != flatPixels
                     && coverPixels != blurPixels && coverPixels != vinylPixels
                     && blurPixels != vinylPixels
+            )
+            let sharpCustomPixels = backdrop(.lines, .custom, blur: 20)
+            let softCustomPixels = backdrop(.lines, .custom, blur: 90)
+            expect(
+                "the custom album backdrop paints at different blur amounts",
+                sharpCustomPixels != nil && softCustomPixels != nil
+                    && sharpCustomPixels != flatPixels && softCustomPixels != flatPixels
+                    && sharpCustomPixels != softCustomPixels
+                    && sharpCustomPixels != blurPixels
             )
             // Every lyric style sits on the album art: the backdrop the style
             // paints on its own is replaced by the art when one is picked.

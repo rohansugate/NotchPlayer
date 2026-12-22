@@ -196,10 +196,11 @@ enum LyricsStyle: String, CaseIterable, Identifiable {
 }
 
 /// The album-art backgrounds that can fill the desktop behind the lyric words:
-/// the cover itself, the cover blurred, or a vinyl record with the cover as its
-/// label, like the vinyl players and lyric sites show.
+/// the cover itself, the cover blurred, the cover blurred by an amount the
+/// listener sets, or a vinyl record with the cover as its label, like the
+/// vinyl players and lyric sites show.
 enum AlbumBackground: String, CaseIterable, Identifiable {
-    case cover, blur, vinyl
+    case cover, blur, custom, vinyl
 
     var id: String { rawValue }
 
@@ -207,6 +208,7 @@ enum AlbumBackground: String, CaseIterable, Identifiable {
         switch self {
         case .cover: return "Cover"
         case .blur: return "Blur"
+        case .custom: return "Custom"
         case .vinyl: return "Vinyl"
         }
     }
@@ -216,16 +218,17 @@ enum AlbumBackground: String, CaseIterable, Identifiable {
         switch self {
         case .cover: return "Album cover"
         case .blur: return "Blurred album cover"
+        case .custom: return "Album cover with your own blur amount"
         case .vinyl: return "Vinyl record"
         }
     }
 }
 
-/// The Desktop page's album-art background choice: Off, or one of the three
+/// The Desktop page's album-art background choice: Off, or one of the
 /// album-art backgrounds. It is its own setting, separate from the lyrics, so
 /// the art can stay on while the lyric words are switched off.
 enum AlbumArtMode: String, CaseIterable, Identifiable {
-    case off, cover, blur, vinyl
+    case off, cover, blur, custom, vinyl
 
     var id: String { rawValue }
 
@@ -571,6 +574,7 @@ final class AppSettings: ObservableObject {
         static let lyricAccent = "np.lyricAccent"
         static let theme = "np.lyricsTheme"
         static let albumBackground = "np.albumBackground"
+        static let albumBlur = "np.albumBlur"
         static let flowersBackdrop = "np.flowersBackdrop"
         static let cloudsBackdrop = "np.cloudsBackdrop"
         static let lyricOffset = "np.lyricOffset"
@@ -632,6 +636,30 @@ final class AppSettings: ObservableObject {
 
     /// The album background that draws, or nil when the choice is Off.
     var albumBackground: AlbumBackground? { albumArtMode.album }
+
+    /// How soft the Custom album art background is, in percent from 0 (sharp)
+    /// to 100 (softest). One owner clamps it, so the slider, the stored value
+    /// and the backdrop always agree.
+    @Published var albumBlur: Double {
+        didSet {
+            let value = Self.clampedAlbumBlur(albumBlur)
+            if value != albumBlur {
+                albumBlur = value
+                return
+            }
+            defaults.set(value, forKey: Key.albumBlur)
+        }
+    }
+
+    nonisolated static let albumBlurRange: ClosedRange<Double> = 0...100
+    nonisolated static let albumBlurDefault: Double = 50
+
+    /// The blur amount snapped to a whole percent and kept inside the range.
+    nonisolated static func clampedAlbumBlur(_ value: Double) -> Double {
+        guard value.isFinite else { return albumBlurDefault }
+        let snapped = value.rounded()
+        return min(max(snapped, albumBlurRange.lowerBound), albumBlurRange.upperBound)
+    }
 
     /// The Dashboard window's own colour, so the player's window can follow
     /// the music without changing the lyrics' black or white stage.
@@ -820,6 +848,9 @@ final class AppSettings: ObservableObject {
         albumArtMode = AlbumArtMode(
             rawValue: defaults.string(forKey: Key.albumBackground) ?? ""
         ) ?? .off
+        albumBlur = Self.clampedAlbumBlur(
+            defaults.object(forKey: Key.albumBlur) as? Double ?? Self.albumBlurDefault
+        )
         dashboardColor = DashboardColor(rawValue: defaults.string(forKey: Key.dashboardColor) ?? "") ?? .gray
         // A white-theme listener keeps a light garden on first launch; after
         // that the Flowers picker owns this choice.

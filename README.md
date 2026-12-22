@@ -2,7 +2,7 @@
 
 **Your music, right in the notch.**
 
-Notch Player is a tiny Mac music player that lives at the top of your screen. Control Apple Music and Spotify from the notch, see lyrics across your desktop in twelve styles, and feel the beat on the edges of your screen.
+Notch Player is a tiny Mac music player that lives at the top of your screen. Control Apple Music and Spotify from the notch, see lyrics across your desktop in thirteen styles, put album art behind them, and feel the beat on the edges of your screen.
 
 **Website:** https://rohansugate.github.io/NotchPlayer/
 
@@ -13,8 +13,10 @@ Notch Player is a tiny Mac music player that lives at the top of your screen. Co
 ## Features
 
 - **The island** — Hover the notch to peek at the cover, title, artist, and a live level mark. Click to open a full player card with artwork, progress, and transport controls.
-- **Twelve lyric styles** — Lines, Big Words, Lens, Crawl, Stars, Beacon, Collage, Flowers, Neon Title, Clouds, Arcade, and Terminal. Every word fills in as it is sung.
+- **Thirteen lyric styles** — Lines, Big Words, Lens, Crawl, Stars, Beacon, Collage, Flowers, Neon Title, Clouds, Arcade, Terminal, and Newspaper Match Cut. Every word fills in as it is sung.
 - **On the desktop** — Show the current line in the style you picked. It sits under your icons and behind every window, and it ignores clicks.
+- **Album art on the desktop** — Put the album cover, a blurred cover, a cover with your own blur amount, or a spinning vinyl record on the desktop behind your icons and windows. Pick Custom and drag the slider to set the blur. It works with every lyric style. Turn off “Lyrics on the desktop” and only the art shows.
+- **Album cover color** — Pick Album as the word color and the words take the color that covers the most of the album sleeve. The app keeps it readable on black and white themes.
 - **Beat Glow** — A glow around the edges of your screen that flares with the beat. Choose Rim, Edges, Corners, or Sides.
 - **Equalizer** — Five bands from 60 Hz to 12 kHz, presets, and a preamp. Filters run in memory.
 - **Native Dashboard and menu bar** — Pick styles, tune the sound, check permissions, and see what is playing.
@@ -40,7 +42,7 @@ Notch Player is a tiny Mac music player that lives at the top of your screen. Co
 Optional checksum for the download:
 
 ```
-SHA-256  ed02e769b0b181c23fc41019357c0d74652d31e3eb82cae2a513d0e02b313ddc
+SHA-256  890f41501dc9b3ed1d9b177678a875982153aa9ab8c33e6a153d0c1b027346b6
 ```
 
 ## Build from source

@@ -154,6 +154,33 @@ struct DesktopPane: View {
                 }
             }
 
+            if settings.albumArtMode == .custom {
+                HStack(spacing: 10) {
+                    Text("Blur")
+                        .font(AppTypography.interface(11, weight: .medium))
+                        .frame(width: 36, alignment: .leading)
+
+                    Slider(
+                        value: Binding(
+                            get: { settings.albumBlur },
+                            set: { settings.albumBlur = $0 }
+                        ),
+                        in: AppSettings.albumBlurRange,
+                        step: 1
+                    )
+                    .controlSize(.small)
+                    .accessibilityLabel("Blur amount")
+                    .accessibilityValue("\(Int(settings.albumBlur)) percent")
+                    .modifier(CheckFrameProbe(name: "album-art-blur"))
+
+                    Text("\(Int(settings.albumBlur))%")
+                        .font(AppTypography.interface(10))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(width: 38, alignment: .trailing)
+                }
+            }
+
             Text(albumArtCaption)
                 .font(AppTypography.interface(11))
                 .foregroundStyle(.tertiary)
@@ -182,12 +209,15 @@ struct DesktopPane: View {
 
     private var albumArtCaption: String {
         guard settings.albumArtMode != .off else {
-            return "Put the album cover, a blurred cover or a spinning vinyl record on the desktop as a background, behind your windows and icons. Turn off “Lyrics on the desktop” for art only."
+            return "Put the album cover, a blurred cover with a custom blur, or a spinning vinyl record on the desktop as a background, behind your windows and icons. Turn off “Lyrics on the desktop” for art only."
         }
+        let custom = settings.albumArtMode == .custom
+            ? "Drag the slider to set how soft the cover is. "
+            : ""
         if !settings.showLyricsOnDesktop {
-            return "Only the album art shows on the desktop, with no lyric words."
+            return custom + "Only the album art shows on the desktop, with no lyric words."
         }
-        return "The album art fills the desktop as the background, with the lyrics on top. Turn off “Lyrics on the desktop” for art only."
+        return custom + "The album art fills the desktop as the background, with the lyrics on top. Turn off “Lyrics on the desktop” for art only."
     }
 
     /// A desktop number: filled when the lyrics are kept there, ringed when it
@@ -252,8 +282,8 @@ struct DesktopPane: View {
     }
 }
 
-/// The Desktop page's Album art row: Off, Cover, Blur and Vinyl. Each swatch
-/// previews the choice, using the current sleeve when there is one.
+/// The Desktop page's Album art row: Off, Cover, Blur, Custom and Vinyl. Each
+/// swatch previews the choice, using the current sleeve when there is one.
 struct AlbumArtPicker: View {
     @Binding var selection: AlbumArtMode
     let artwork: NSImage?
@@ -328,7 +358,7 @@ struct AlbumArtPicker: View {
                 .frame(width: 14, height: 14)
         case .cover:
             coverSwatch(blurred: false)
-        case .blur:
+        case .blur, .custom:
             coverSwatch(blurred: true)
         case .vinyl:
             vinylSwatch

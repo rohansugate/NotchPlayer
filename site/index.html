@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Notch Player — Your music, right in the notch</title>
-  <meta name="description" content="Notch Player is a tiny music player for Mac. Control Apple Music and Spotify from the notch, see lyrics in twelve desktop styles, and make the beat light up your screen.">
+  <meta name="description" content="Notch Player is a tiny music player for Mac. Control Apple Music and Spotify from the notch, see lyrics in thirteen desktop styles, put album art on your desktop, and make the beat light up your screen.">
   <meta name="theme-color" content="#070708">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/PlayfairDisplay-Variable.ttf" as="font" type="font/ttf" crossorigin>
@@ -98,7 +98,7 @@
       <div class="container hero-copy">
         <p class="eyebrow reveal"><span class="pulse-dot"></span>Notch Player for macOS <span class="slash">/</span> v0.1.0</p>
         <h1 class="reveal" style="--d:.06s">Your music,<br><em>right in the notch.</em></h1>
-        <p class="hero-lead reveal" style="--d:.12s">A tiny music player that lives at the top of your Mac. Control Apple Music and Spotify, watch lyrics bloom across your desktop in twelve styles, and feel every beat on the edges of your screen.</p>
+        <p class="hero-lead reveal" style="--d:.12s">A tiny music player that lives at the top of your Mac. Control Apple Music and Spotify, watch lyrics bloom across your desktop in thirteen styles, put the album art behind them, and feel every beat on the edges of your screen.</p>
         <div class="hero-actions reveal" style="--d:.18s">
           <a class="btn btn-primary btn-large" href="downloads/NotchPlayer-0.1.0-macOS.zip" download data-download>
             <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
@@ -109,7 +109,7 @@
             <svg class="icon" aria-hidden="true"><use href="#i-arrow-down"/></svg>
           </a>
         </div>
-        <p class="hero-meta reveal" style="--d:.24s">macOS 14 Sonoma or later <span>·</span> Apple silicon <span>·</span> 4.4 MB <span>·</span> No account</p>
+        <p class="hero-meta reveal" style="--d:.24s">macOS 14 Sonoma or later <span>·</span> Apple silicon <span>·</span> 1.4 MB <span>·</span> No account</p>
       </div>
 
       <div class="container">
@@ -294,8 +294,8 @@
       <div class="container">
         <header class="section-head center">
           <p class="eyebrow reveal">02 — Lyrics everywhere</p>
-          <h2 class="reveal" style="--d:.05s">Twelve ways to <em>see a song.</em></h2>
-          <p class="section-lead reveal" style="--d:.1s">Every word fills in as it is sung. Pick a style, choose a background, and color the voice. Try all twelve below.</p>
+          <h2 class="reveal" style="--d:.05s">Thirteen ways to <em>see a song.</em></h2>
+          <p class="section-lead reveal" style="--d:.1s">Every word fills in as it is sung. Pick a style, choose a background, and color the voice. Pick Album in Accent and the words take the album-cover color. Try all thirteen below.</p>
         </header>
 
         <div class="lyric-gallery reveal" style="--d:.12s">
@@ -312,6 +312,7 @@
             <button type="button" class="style-btn" data-style="clouds" aria-pressed="false"><span class="sb-num">10</span><span class="sb-name">Clouds</span><span class="sb-mark">Soft letters</span></button>
             <button type="button" class="style-btn" data-style="arcade" aria-pressed="false"><span class="sb-num">11</span><span class="sb-name">Arcade</span><span class="sb-mark">8-bit cabinet</span></button>
             <button type="button" class="style-btn" data-style="terminal" aria-pressed="false"><span class="sb-num">12</span><span class="sb-name">Terminal</span><span class="sb-mark">Live code</span></button>
+            <button type="button" class="style-btn" data-style="newspaper" aria-pressed="false"><span class="sb-num">13</span><span class="sb-name">Newspaper Match Cut</span><span class="sb-mark">Headline</span></button>
           </div>
 
           <div class="lyric-main">
@@ -448,6 +449,24 @@
                   </div>
                 </div>
               </div>
+
+              <!-- 13 Newspaper Match Cut -->
+              <div class="stage-scene scene-newspaper" data-scene="newspaper">
+                <div class="paper" aria-hidden="true">
+                  <div class="paper-masthead">THE DAILY NOTCH</div>
+                  <div class="paper-rule"></div>
+                  <div class="paper-rule paper-rule-thin"></div>
+                  <div class="paper-edition"><span>VOL. 1 · NO. 1</span><span>LATE EDITION</span></div>
+                  <div class="paper-cols"><span class="paper-col"></span><span class="paper-col"></span><span class="paper-col"></span></div>
+                  <div class="paper-photo"></div>
+                </div>
+                <div class="newspaper-clip">
+                  <div class="clip-kicker"><i></i><span>BREAKING NEWS</span><i></i></div>
+                  <div class="paper-words">
+                    <span class="npaper-w" data-w="0">we</span><span class="npaper-w" data-w="1">are</span><span class="npaper-w" data-w="2">golden</span><span class="npaper-w" data-w="3">in</span><span class="npaper-w" data-w="4">the</span><span class="npaper-w" data-w="5">afterglow</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="lyric-controls">
@@ -464,7 +483,7 @@
                   <span class="control-label">Accent</span>
                   <div class="swatches" id="accentSwatches" role="group" aria-label="Accent color">
                     <button type="button" class="swatch is-active" data-accent="default" aria-label="Default accent" title="Default" aria-pressed="true" style="--sw:#f5f1e8"></button>
-                    <button type="button" class="swatch" data-accent="album" aria-label="Album accent" title="Album" aria-pressed="false" style="--sw:linear-gradient(135deg,#ffb26b,#3f63e8)"></button>
+                    <button type="button" class="swatch" data-accent="album" aria-label="Album cover color" title="Album cover color — taken from the cover" aria-pressed="false" style="--sw:linear-gradient(135deg,#7b60f0,#f2a65a)"></button>
                     <button type="button" class="swatch" data-accent="red" aria-label="Red accent" title="Red" aria-pressed="false" style="--sw:#ff5a63"></button>
                     <button type="button" class="swatch" data-accent="orange" aria-label="Orange accent" title="Orange" aria-pressed="false" style="--sw:#ffa64d"></button>
                     <button type="button" class="swatch" data-accent="yellow" aria-label="Yellow accent" title="Yellow" aria-pressed="false" style="--sw:#ffd15c"></button>
@@ -510,7 +529,7 @@
         <header class="section-head">
           <p class="eyebrow reveal">03 — On the desktop</p>
           <h2 class="reveal" style="--d:.05s">The words belong<br><em>in the background.</em></h2>
-          <p class="section-lead reveal" style="--d:.1s">Turn on <strong>On the desktop</strong> and the current line fills the screen in the style you picked. It sits under your icons and behind every window, and it ignores clicks, so it never gets in your way.</p>
+          <p class="section-lead reveal" style="--d:.1s">Turn on <strong>On the desktop</strong> and the current line fills the screen in the style you picked. It sits under your icons and behind every window, and it ignores clicks, so it never gets in your way. You can also put album art behind it: the cover, a blurred cover, a blurred cover with your own blur amount, or a spinning vinyl record.</p>
         </header>
 
         <div class="layer-demo reveal">
@@ -537,6 +556,46 @@
             <div class="layer-dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           </div>
           <div class="layer-caption"><span class="live-dot"></span> Lyrics sit above the wallpaper and behind your windows. The overlay ignores clicks.</div>
+        </div>
+
+        <div class="art-demo reveal">
+          <div class="art-demo-head">
+            <div class="art-demo-copy">
+              <p class="eyebrow">Album art background</p>
+              <h3>Let the cover <em>fill the desktop.</em></h3>
+              <p class="art-demo-text">Pick the album cover, a blurred cover, a blurred cover with your own blur amount, or a spinning vinyl record on the Desktop page. The art fills the screen behind your icons and windows. It works with every lyric style, or it can show alone with the lyrics off.</p>
+            </div>
+            <div class="art-controls">
+              <div class="control-group">
+                <span class="control-label">Album art</span>
+                <div class="seg art-picker" id="artSeg" role="group" aria-label="Album art background">
+                  <button type="button" data-art="off" aria-pressed="false">Off</button>
+                  <button type="button" class="is-active" data-art="cover" aria-pressed="true">Cover</button>
+                  <button type="button" data-art="blur" aria-pressed="false">Blur</button>
+                  <button type="button" data-art="custom" aria-pressed="false">Custom</button>
+                  <button type="button" data-art="vinyl" aria-pressed="false">Vinyl</button>
+                </div>
+              </div>
+              <div class="control-group art-blur-control" id="artBlurGroup" hidden>
+                <label class="control-label" for="artBlur">Blur amount</label>
+                <div class="art-blur-row">
+                  <input type="range" id="artBlur" min="0" max="100" step="1" value="50" aria-label="Blur amount">
+                  <output id="artBlurValue" for="artBlur">50%</output>
+                </div>
+              </div>
+              <label class="art-toggle"><input type="checkbox" id="artLyrics" checked><span>Lyrics on top</span></label>
+            </div>
+          </div>
+
+          <div class="art-screen" id="artScreen" data-art="cover" data-lyrics="on">
+            <img class="art-wall" src="assets/img/wallpaper.jpg" alt="" aria-hidden="true">
+            <div class="art-blurfill" aria-hidden="true"></div>
+            <img class="art-cover" src="assets/img/cover-afterglow.jpg" alt="Afterglow album cover">
+            <div class="art-vinyl" aria-hidden="true"><div class="art-disc"><img src="assets/img/cover-afterglow.jpg" alt=""><i></i></div></div>
+            <div class="art-scrim" aria-hidden="true"></div>
+            <p class="art-lyric">we <span>are</span> <span class="is-on">golden</span> <span>in</span> <span>the</span> <span>afterglow</span></p>
+          </div>
+          <div class="layer-caption"><span class="live-dot"></span> <span id="artCaption">Cover: the whole cover fits the screen, not cropped, over a soft blurred fill. The lyrics sit on top in any style.</span></div>
         </div>
 
         <div class="desktop-grid">
@@ -806,7 +865,7 @@
               <a class="btn btn-dark btn-large" href="downloads/NotchPlayer-0.1.0-macOS.zip" download data-download>
                 <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
                 Download for Mac
-                <span class="btn-size">4.4 MB</span>
+                <span class="btn-size">1.4 MB</span>
               </a>
               <span class="download-file">NotchPlayer-0.1.0-macOS.zip</span>
             </div>
@@ -841,7 +900,7 @@
             <div class="install-foot"><span class="live-dot"></span> Apple Music or Spotify is needed to play music.</div>
             <details class="checksum">
               <summary>Verify download (SHA-256)</summary>
-              <code>ed02e769b0b181c23fc41019357c0d74652d31e3eb82cae2a513d0e02b313ddc</code>
+              <code>890f41501dc9b3ed1d9b177678a875982153aa9ab8c33e6a153d0c1b027346b6</code>
             </details>
           </aside>
         </div>

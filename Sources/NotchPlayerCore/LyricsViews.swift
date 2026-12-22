@@ -1196,6 +1196,8 @@ struct LyricsLook {
     /// The desktop album-art background, when one is picked. It fills the
     /// desktop behind the words of every lyric style.
     let albumBackground: AlbumBackground?
+    /// How soft the Custom album background is, in percent from 0 to 100.
+    let albumBlur: Double
     /// The artwork that background paints. Nil falls back to the cover's
     /// sampled colours.
     let artwork: NSImage?
@@ -1224,7 +1226,8 @@ struct LyricsLook {
         track: Track?,
         accent: LyricAccent = .theme,
         cloudsBackdrop: CloudsBackdrop = .theme,
-        albumBackground: AlbumBackground? = nil
+        albumBackground: AlbumBackground? = nil,
+        albumBlur: Double = 50
     ) {
         // An album background fills the desktop behind every style, so the
         // words and accent take the black theme's white ink and bright accent
@@ -1260,6 +1263,7 @@ struct LyricsLook {
         self.terminal = isTerminal
         self.newspaper = isNewspaper
         self.albumBackground = albumBackground
+        self.albumBlur = albumBlur.isFinite ? min(max(albumBlur, 0), 100) : 50
         self.artwork = track?.artwork
         self.stageTheme = stageTheme
         flatBackground = onAlbumArt
@@ -1350,6 +1354,7 @@ struct LyricsBackdrop: View {
                 style: album,
                 artwork: look.artwork,
                 colors: look.colors,
+                blurPercent: look.albumBlur,
                 paused: paused
             )
         } else if look.arcade {
@@ -1364,13 +1369,16 @@ struct LyricsBackdrop: View {
     }
 }
 
-/// The album-art backgrounds: the cover itself, the same cover blurred, or a
-/// spinning vinyl record with the cover as its label. A dark scrim sits over
-/// each one so white lyric words stay readable on any sleeve.
+/// The album-art backgrounds: the cover itself, the same cover blurred, the
+/// cover blurred by the listener's own amount, or a spinning vinyl record with
+/// the cover as its label. A dark scrim sits over each one so white lyric
+/// words stay readable on any sleeve.
 struct AlbumArtBackdrop: View {
     let style: AlbumBackground
     let artwork: NSImage?
     let colors: AlbumPalette.AlbumColors
+    /// The Custom blur amount, in percent from 0 to 100.
+    var blurPercent: Double = 50
     var paused = false
 
     var body: some View {
@@ -1390,6 +1398,14 @@ struct AlbumArtBackdrop: View {
                     }
                     .compositingGroup()
                     .blur(radius: max(14, min(size.width, size.height) * 0.085))
+                    scrim
+                case .custom:
+                    ZStack {
+                        coverFill(size: size)
+                        coverArt(size: size)
+                    }
+                    .compositingGroup()
+                    .blur(radius: customBlur(size: size))
                     scrim
                 case .vinyl:
                     vinylScene(size: size)
@@ -1441,6 +1457,13 @@ struct AlbumArtBackdrop: View {
                         .foregroundStyle(.white.opacity(0.18))
                 )
         }
+    }
+
+    /// The Custom blur radius: the Blur preset's radius at 50%, sharp at 0%
+    /// and twice the preset's radius at 100%.
+    private func customBlur(size: CGSize) -> CGFloat {
+        let percent = blurPercent.isFinite ? min(max(blurPercent, 0), 100) : 50
+        return min(size.width, size.height) * 0.17 * (percent / 100)
     }
 
     private var coverGradient: LinearGradient {
