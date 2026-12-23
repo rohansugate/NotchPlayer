@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var island: IslandController?
     private var dashboardWindow: DashboardWindowController?
     private var stage: LyricsStageController?
+    private var keyShortcuts: KeyShortcutController?
     private var statusItem: NSStatusItem?
     private var cancellables: Set<AnyCancellable> = []
     private var loadedTrackID = ""
@@ -63,14 +64,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
 
         island = IslandController(player: player, settings: settings, lyrics: lyrics)
+        keyShortcuts = KeyShortcutController(settings: settings) { [weak self] action in
+            self?.performShortcut(action)
+        }
         dashboardWindow = DashboardWindowController(
             player: player,
             lyrics: lyrics,
             settings: settings,
             api: api,
             sound: soundEqualizer,
-            beatGlow: beatGlow
+            beatGlow: beatGlow,
+            shortcuts: keyShortcuts
         )
+        keyShortcuts?.start()
         stage = LyricsStageController(player: player, lyrics: lyrics, settings: settings)
         // The edge light follows its stored switch from launch, with or
         // without the Dashboard, so it is part of the desktop like the lyrics.
@@ -169,8 +175,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        keyShortcuts?.stop()
         soundEqualizer.shutdown()
         player.stop()
+    }
+
+    /// Runs the action one global shortcut names. The island and Dashboard
+    /// are looked up when the keys are pressed, so a shortcut chosen before
+    /// either window exists still works.
+    private func performShortcut(_ action: KeyAction) {
+        switch action {
+        case .playPause:
+            player.togglePlayPause()
+        case .nextTrack:
+            player.next()
+        case .previousTrack:
+            player.previous()
+        case .earlierLyrics:
+            settings.lyricOffset -= LyricTiming.offsetStep
+        case .laterLyrics:
+            settings.lyricOffset += LyricTiming.offsetStep
+        case .toggleDesktopLyrics:
+            settings.showLyricsOnDesktop.toggle()
+        case .toggleNotch:
+            if island?.isOpen == true {
+                island?.close()
+            } else {
+                island?.open(.nowPlaying)
+            }
+        case .showDashboard:
+            dashboardWindow?.show()
+        }
     }
 
     // MARK: - Status item

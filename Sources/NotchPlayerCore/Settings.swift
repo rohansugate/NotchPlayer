@@ -589,6 +589,7 @@ final class AppSettings: ObservableObject {
         static let beatGlow = "np.beatGlowEnabled"
         static let beatGlowStyle = "np.beatGlowStyle"
         static let terminalLanguage = "np.terminalLanguage"
+        static let keyShortcuts = "np.keyShortcuts"
     }
 
     @Published var islandShape: IslandShape {
@@ -702,6 +703,50 @@ final class AppSettings: ObservableObject {
     /// style reads it, so the other styles are untouched by the choice.
     @Published var terminalLanguage: TerminalLanguage {
         didSet { defaults.set(terminalLanguage.rawValue, forKey: Key.terminalLanguage) }
+    }
+
+    /// The global keyboard shortcuts, one combo for each action that has one.
+    /// One combo runs one action, so `setShortcut` moves a combo rather than
+    /// leaving two rows on the same keys.
+    @Published private(set) var keyShortcuts: [KeyAction: KeyShortcut] {
+        didSet {
+            let encoded = Dictionary(
+                uniqueKeysWithValues: keyShortcuts.map { ($0.key.rawValue, $0.value) }
+            )
+            if let data = try? JSONEncoder().encode(encoded) {
+                defaults.set(data, forKey: Key.keyShortcuts)
+            }
+        }
+    }
+
+    func shortcut(for action: KeyAction) -> KeyShortcut? {
+        keyShortcuts[action]
+    }
+
+    /// Sets or clears one action's shortcut. A combo already used by another
+    /// row moves to this one. A combo without Command, Option or Control is
+    /// refused, so ordinary typing is never taken from other apps.
+    func setShortcut(_ shortcut: KeyShortcut?, for action: KeyAction) {
+        var next = keyShortcuts
+        if let shortcut {
+            guard shortcut.isAllowed else { return }
+            for (other, existing) in next where other != action
+                && existing.sameCombination(as: shortcut) {
+                next.removeValue(forKey: other)
+            }
+            next[action] = shortcut
+        } else {
+            next.removeValue(forKey: action)
+        }
+        if next != keyShortcuts {
+            keyShortcuts = next
+        }
+    }
+
+    func resetKeyShortcuts() {
+        if keyShortcuts != KeyAction.defaultShortcuts {
+            keyShortcuts = KeyAction.defaultShortcuts
+        }
     }
 
     /// Headroom in dB, from -12 to 0. The one owner clamps it, so a persisted
@@ -860,6 +905,17 @@ final class AppSettings: ObservableObject {
         terminalLanguage = TerminalLanguage(
             rawValue: defaults.string(forKey: Key.terminalLanguage) ?? ""
         ) ?? .python
+        if let data = defaults.data(forKey: Key.keyShortcuts),
+           let stored = try? JSONDecoder().decode([String: KeyShortcut].self, from: data) {
+            var loaded: [KeyAction: KeyShortcut] = [:]
+            for (raw, shortcut) in stored {
+                guard let action = KeyAction(rawValue: raw), shortcut.isAllowed else { continue }
+                loaded[action] = shortcut
+            }
+            keyShortcuts = loaded
+        } else {
+            keyShortcuts = KeyAction.defaultShortcuts
+        }
         storedLyricOffset = Self.clampedLyricOffset(defaults.object(forKey: Key.lyricOffset) as? Double ?? 0)
         showLyricsOnDesktop = defaults.object(forKey: Key.desktopLyrics) as? Bool ?? true
         lyricsFolder = defaults.string(forKey: Key.lyricsFolder) ?? LyricsFolder.defaultURL.path

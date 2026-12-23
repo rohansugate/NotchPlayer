@@ -50,6 +50,8 @@ enum SelfTest {
             checkAlbumBackdrop()
             checkCloudsStyleCard()
             checkAlbumBackdropUI()
+            checkKeyShortcuts()
+            checkKeysPageUI()
             checkBeatGlow()
             checkVisualMatrix()
         }

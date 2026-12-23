@@ -48,6 +48,7 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
     private let player: NowPlayingService
     private let sound: SoundEqualizer
     private let beatGlow: BeatGlowController
+    private let shortcuts: KeyShortcutController
     private var cancellables: Set<AnyCancellable> = []
 
     init(
@@ -56,17 +57,20 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
         settings: AppSettings,
         api: APIClient,
         sound: SoundEqualizer? = nil,
-        beatGlow: BeatGlowController? = nil
+        beatGlow: BeatGlowController? = nil,
+        shortcuts: KeyShortcutController? = nil
     ) {
         let sound = sound ?? SoundEqualizer(settings: settings, player: player)
         let beatGlow = beatGlow ?? BeatGlowController(
             settings: settings,
             player: player
         )
+        let shortcuts = shortcuts ?? KeyShortcutController(settings: settings) { _ in }
         self.settings = settings
         self.player = player
         self.sound = sound
         self.beatGlow = beatGlow
+        self.shortcuts = shortcuts
         // Tall enough for the General page's Color and Settings rows plus the
         // Quit row. The hosting view settles near this height; asking for much
         // more only adds empty space below the page.
@@ -93,7 +97,8 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
                 settings: settings,
                 api: api,
                 sound: sound,
-                beatGlow: beatGlow
+                beatGlow: beatGlow,
+                shortcuts: shortcuts
             )
         )
         super.init(window: window)
@@ -202,6 +207,7 @@ struct DashboardRootView: View {
     @ObservedObject var api: APIClient
     @ObservedObject var sound: SoundEqualizer
     @ObservedObject var beatGlow: BeatGlowController
+    @ObservedObject var shortcuts: KeyShortcutController
 
     #if DEBUG
     @State private var selection: Pane = Pane(
@@ -243,7 +249,6 @@ struct DashboardRootView: View {
                         row(.lyrics)
                         row(.sound)
                         row(.beatGlow)
-                        row(.keys)
                         row(.headphones)
                     } header: {
                         Text("Features")
@@ -252,7 +257,11 @@ struct DashboardRootView: View {
                     Section {
                         row(.wallpapers)
                         row(.setup)
+                        row(.keys)
                         row(.general)
+                    } header: {
+                        Text("Settings")
+                            .font(AppTypography.interface(10, weight: .medium))
                     }
                 }
                 .listStyle(.sidebar)
@@ -312,6 +321,8 @@ struct DashboardRootView: View {
             SoundPane(settings: settings, sound: sound)
         case .beatGlow:
             BeatGlowPane(settings: settings, beatGlow: beatGlow)
+        case .keys:
+            KeysPane(settings: settings, shortcuts: shortcuts)
         case .setup:
             SetupPane(
                 player: player,

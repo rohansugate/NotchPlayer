@@ -47,14 +47,27 @@ struct CheckFrameReporter: NSViewRepresentable {
             report()
         }
 
+        private var reported: CGRect?
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            report()
+            if window == nil {
+                // Forget the frame when the control leaves the window, so a
+                // missing hint leaves no stale frame behind.
+                if let reported, CheckFrames.regions[name] == reported {
+                    CheckFrames.regions.removeValue(forKey: name)
+                }
+                reported = nil
+            } else {
+                report()
+            }
         }
 
         func report() {
             guard let window, bounds.width > 0, bounds.height > 0 else { return }
-            CheckFrames.regions[name] = window.convertToScreen(convert(bounds, to: nil))
+            let frame = window.convertToScreen(convert(bounds, to: nil))
+            reported = frame
+            CheckFrames.regions[name] = frame
         }
     }
 }
