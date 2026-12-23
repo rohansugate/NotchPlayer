@@ -1,7 +1,7 @@
 Notch Player wallpaper pictures
 All pictures are public domain, from The Metropolitan Museum of Art's Open Access collection (CC0 1.0).
 Downloaded from the Met Collection API (https://collectionapi.metmuseum.org).
-The files were resized and compressed for desktop use.
+The files were resized to 1920 pixels wide and compressed for desktop use.
 
 The Rocky Mountains, Lander's Peak
   Artist: Albert Bierstadt (American)
