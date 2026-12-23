@@ -16,6 +16,7 @@ Notch Player is a tiny Mac music player that lives at the top of your screen. Co
 - **Thirteen lyric styles** — Lines, Big Words, Lens, Crawl, Stars, Beacon, Collage, Flowers, Neon Title, Clouds, Arcade, Terminal, and Newspaper Match Cut. Every word fills in as it is sung.
 - **On the desktop** — Show the current line in the style you picked. It sits under your icons and behind every window, and it ignores clicks.
 - **Album art on the desktop** — Put the album cover, a blurred cover, a cover with your own blur amount, or a spinning vinyl record on the desktop behind your icons and windows. Pick Custom and drag the slider to set the blur. It works with every lyric style. Turn off “Lyrics on the desktop” and only the art shows.
+- **Wallpapers** — Pick a public-domain painting for the desktop behind your icons and windows. Eleven pictures from The Metropolitan Museum of Art come with the app. Put the album cover, a spinning vinyl record, or a CD over the wallpaper while music plays. Choose Off to go back to your own desktop picture.
 - **Album cover color** — Pick Album as the word color and the words take the color that covers the most of the album sleeve. The app keeps it readable on black and white themes.
 - **Beat Glow** — A glow around the edges of your screen that flares with the beat. Choose Rim, Edges, Corners, or Sides.
 - **Headphones** — When your headphones connect, the island shows them for a moment with their battery. In the open player they show as a turning 360° model or a plain icon. Pick both on the Headphones page.
@@ -44,7 +45,7 @@ Notch Player is a tiny Mac music player that lives at the top of your screen. Co
 Optional checksum for the download:
 
 ```
-SHA-256  88b730f1c5b2b3122ad96d4b89431331051ab2cb923880238669b62a96611327
+SHA-256  9ad1779b594fbe38d0d801dacfa1be0775f1d0c44ff500ccf0303e47ea4b3bcf
 ```
 
 ## Build from source
@@ -97,6 +98,7 @@ npx hyperframes render --quality delivery --output ../brag.mp4
 Third-party parts keep their own licenses:
 
 - Fonts: Playfair Display, DM Mono, Monoton, Sniglet, and Press Start 2P under the SIL Open Font License 1.1. License texts are in [`Resources/Fonts`](Resources/Fonts).
+- Wallpaper pictures: eleven public-domain paintings from The Metropolitan Museum of Art, Open Access (CC0 1.0). Credits and source links are in [`Resources/Wallpapers/CREDITS.txt`](Resources/Wallpapers/CREDITS.txt).
 - Launch video music: "Happy Beats / Business Moves" by Sascha Ende ([ende.app](https://ende.app/en)), CC BY 4.0.
 - Launch video sound effects: [Kenney](https://kenney.nl/), CC0.
 

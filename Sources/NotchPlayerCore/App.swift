@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var soundEqualizer = SoundEqualizer(settings: settings, player: player)
     private lazy var beatGlow = BeatGlowController(settings: settings, player: player)
     private lazy var headphones = HeadphonesMonitor()
+    private lazy var wallpaper = WallpaperController(settings: settings, player: player)
 
     private var island: IslandController?
     private var dashboardWindow: DashboardWindowController?
@@ -81,13 +82,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             sound: soundEqualizer,
             beatGlow: beatGlow,
             shortcuts: keyShortcuts,
-            headphones: headphones
+            headphones: headphones,
+            wallpaper: wallpaper
         )
         keyShortcuts?.start()
         stage = LyricsStageController(player: player, lyrics: lyrics, settings: settings)
         // The edge light follows its stored switch from launch, with or
         // without the Dashboard, so it is part of the desktop like the lyrics.
         beatGlow.start()
+        // The wallpaper is part of the desktop too: a stored picture shows
+        // from launch, behind the lyrics and icons.
+        wallpaper.start()
 
         island?.show()
         // The headphone watcher starts quietly: a pair already connected at

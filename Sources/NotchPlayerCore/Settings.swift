@@ -575,6 +575,8 @@ final class AppSettings: ObservableObject {
         static let theme = "np.lyricsTheme"
         static let albumBackground = "np.albumBackground"
         static let albumBlur = "np.albumBlur"
+        static let wallpaper = "np.wallpaper"
+        static let wallpaperOverlay = "np.wallpaperOverlay"
         static let flowersBackdrop = "np.flowersBackdrop"
         static let cloudsBackdrop = "np.cloudsBackdrop"
         static let lyricOffset = "np.lyricOffset"
@@ -639,6 +641,17 @@ final class AppSettings: ObservableObject {
 
     /// The album background that draws, or nil when the choice is Off.
     var albumBackground: AlbumBackground? { albumArtMode.album }
+
+    /// The desktop wallpaper layer: Off, or one of the bundled paintings.
+    @Published var wallpaper: WallpaperChoice {
+        didSet { defaults.set(wallpaper.rawValue, forKey: Key.wallpaper) }
+    }
+
+    /// What shows over the wallpaper while a song is current: nothing, the
+    /// album cover, a vinyl record, or a CD.
+    @Published var wallpaperOverlay: WallpaperOverlay {
+        didSet { defaults.set(wallpaperOverlay.rawValue, forKey: Key.wallpaperOverlay) }
+    }
 
     /// How soft the Custom album art background is, in percent from 0 (sharp)
     /// to 100 (softest). One owner clamps it, so the slider, the stored value
@@ -908,6 +921,10 @@ final class AppSettings: ObservableObject {
         albumBlur = Self.clampedAlbumBlur(
             defaults.object(forKey: Key.albumBlur) as? Double ?? Self.albumBlurDefault
         )
+        wallpaper = WallpaperChoice(rawValue: defaults.string(forKey: Key.wallpaper) ?? "") ?? .off
+        wallpaperOverlay = WallpaperOverlay(
+            rawValue: defaults.string(forKey: Key.wallpaperOverlay) ?? ""
+        ) ?? .off
         dashboardColor = DashboardColor(rawValue: defaults.string(forKey: Key.dashboardColor) ?? "") ?? .gray
         // A white-theme listener keeps a light garden on first launch; after
         // that the Flowers picker owns this choice.

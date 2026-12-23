@@ -50,6 +50,7 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
     private let beatGlow: BeatGlowController
     private let shortcuts: KeyShortcutController
     private let headphones: HeadphonesMonitor
+    private let wallpaper: WallpaperController
     private var cancellables: Set<AnyCancellable> = []
 
     init(
@@ -60,7 +61,8 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
         sound: SoundEqualizer? = nil,
         beatGlow: BeatGlowController? = nil,
         shortcuts: KeyShortcutController? = nil,
-        headphones: HeadphonesMonitor? = nil
+        headphones: HeadphonesMonitor? = nil,
+        wallpaper: WallpaperController? = nil
     ) {
         let sound = sound ?? SoundEqualizer(settings: settings, player: player)
         let beatGlow = beatGlow ?? BeatGlowController(
@@ -69,12 +71,14 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
         )
         let shortcuts = shortcuts ?? KeyShortcutController(settings: settings) { _ in }
         let headphones = headphones ?? HeadphonesMonitor()
+        let wallpaper = wallpaper ?? WallpaperController(settings: settings, player: player)
         self.settings = settings
         self.player = player
         self.sound = sound
         self.beatGlow = beatGlow
         self.shortcuts = shortcuts
         self.headphones = headphones
+        self.wallpaper = wallpaper
         // Tall enough for the General page's Color and Settings rows plus the
         // Quit row. The hosting view settles near this height; asking for much
         // more only adds empty space below the page.
@@ -103,7 +107,8 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
                 sound: sound,
                 beatGlow: beatGlow,
                 shortcuts: shortcuts,
-                headphones: headphones
+                headphones: headphones,
+                wallpaper: wallpaper
             )
         )
         super.init(window: window)
@@ -214,6 +219,7 @@ struct DashboardRootView: View {
     @ObservedObject var beatGlow: BeatGlowController
     @ObservedObject var shortcuts: KeyShortcutController
     @ObservedObject var headphones: HeadphonesMonitor
+    let wallpaper: WallpaperController
 
     #if DEBUG
     @State private var selection: Pane = Pane(
@@ -331,6 +337,8 @@ struct DashboardRootView: View {
             KeysPane(settings: settings, shortcuts: shortcuts)
         case .headphones:
             HeadphonesPane(settings: settings, headphones: headphones)
+        case .wallpapers:
+            WallpapersPane(settings: settings, wallpaper: wallpaper)
         case .setup:
             SetupPane(
                 player: player,

@@ -54,6 +54,8 @@ enum SelfTest {
             checkKeysPageUI()
             checkHeadphones()
             checkHeadphonesPageUI()
+            checkWallpapers()
+            checkWallpapersPageUI()
             checkBeatGlow()
             checkVisualMatrix()
         }

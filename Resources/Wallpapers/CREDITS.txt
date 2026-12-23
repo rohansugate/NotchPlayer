@@ -1,0 +1,103 @@
+Notch Player wallpaper pictures
+All pictures are public domain, from The Metropolitan Museum of Art's Open Access collection (CC0 1.0).
+Downloaded from the Met Collection API (https://collectionapi.metmuseum.org).
+The files were resized and compressed for desktop use.
+
+The Rocky Mountains, Lander's Peak
+  Artist: Albert Bierstadt (American)
+  Date: 1863
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: Rogers Fund, 1907
+  Source: https://www.metmuseum.org/art/collection/search/10154
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: landers-peak.jpg
+
+Canadian Rockies (Lake Louise)
+  Artist: Albert Bierstadt (American)
+  Date: ca. 1889
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: Bequest of Ruth Alms Barnard, 1981
+  Source: https://www.metmuseum.org/art/collection/search/10149
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: lake-louise.jpg
+
+River Scene
+  Artist: Asher Brown Durand (American)
+  Date: 1854
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: Bequest of Mary Starr Van Winkle, 1970
+  Source: https://www.metmuseum.org/art/collection/search/10796
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: river-scene.jpg
+
+Merced River, Yosemite Valley
+  Artist: Albert Bierstadt (American)
+  Date: 1866
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: Gift of the sons of William Paton, 1909
+  Source: https://www.metmuseum.org/art/collection/search/10150
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: merced-river.jpg
+
+Landscape with Stars
+  Artist: Henri-Edmond Cross (Henri-Edmond Delacroix) (French)
+  Date: ca. 1905–1908
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: Robert Lehman Collection, 1975
+  Source: https://www.metmuseum.org/art/collection/search/459189
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: landscape-with-stars.jpg
+
+View from Mount Holyoke, Northampton, Massachusetts, after a Thunderstorm—The Oxbow
+  Artist: Thomas Cole (American)
+  Date: 1836
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: Gift of Mrs. Russell Sage, 1908
+  Source: https://www.metmuseum.org/art/collection/search/10497
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: the-oxbow.jpg
+
+Wheat Field with Cypresses
+  Artist: Vincent van Gogh (Dutch)
+  Date: 1889
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: Purchase, The Annenberg Foundation Gift, 1993
+  Source: https://www.metmuseum.org/art/collection/search/436535
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: wheat-field-with-cypresses.jpg
+
+The Harvesters
+  Artist: Pieter Bruegel the Elder (Netherlandish)
+  Date: 1565
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: Rogers Fund, 1919
+  Source: https://www.metmuseum.org/art/collection/search/435809
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: the-harvesters.jpg
+
+The Harvest, Pontoise (La Récolte, Pontoise)
+  Artist: Camille Pissarro (French)
+  Date: 1881
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: Robert Lehman Collection, 1975
+  Source: https://www.metmuseum.org/art/collection/search/459108
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: harvest-at-pontoise.jpg
+
+Landscape at Sunset
+  Artist: Aert van der Neer (Dutch)
+  Date: 1650s
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: Gift of J. Pierpont Morgan, 1917
+  Source: https://www.metmuseum.org/art/collection/search/437191
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: landscape-at-sunset.jpg
+
+Women Picking Olives
+  Artist: Vincent van Gogh (Dutch)
+  Date: 1889
+  Museum: The Metropolitan Museum of Art, New York
+  Credit: The Walter H. and Leonore Annenberg Collection, Gift of Walter H. and Leonore Annenberg, 1995, Bequest of Walter H. Annenberg, 2002
+  Source: https://www.metmuseum.org/art/collection/search/436536
+  License: Public domain / The Met Open Access (CC0 1.0)
+  File: women-picking-olives.jpg

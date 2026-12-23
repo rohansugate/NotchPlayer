@@ -1527,7 +1527,7 @@ struct AlbumArtBackdrop: View {
 
 /// One spinning record: grooves, a still sheen, and the sleeve clipped into
 /// the centre label.
-private struct VinylDisc: View {
+struct VinylDisc: View {
     let artwork: NSImage?
     let coverGradient: LinearGradient
     let angle: Double

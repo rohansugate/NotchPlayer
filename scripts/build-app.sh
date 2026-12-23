@@ -16,12 +16,15 @@ if [[ -d "$APP" ]]; then
 fi
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Fonts"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Fonts" "$APP/Contents/Resources/Wallpapers"
 
 # The bundled faces travel with the app; AppTypography registers them with
 # CoreText, and ATSApplicationFontsPath is the bundle's own fallback. The text
 # files carry each face's licence/attribution beside it.
 cp Resources/Fonts/*.ttf Resources/Fonts/*.txt "$APP/Contents/Resources/Fonts/"
+
+# The wallpaper paintings and their public-domain credit file travel too.
+cp Resources/Wallpapers/* "$APP/Contents/Resources/Wallpapers/"
 
 cp ".build/release/NotchPlayer" "$APP/Contents/MacOS/NotchPlayer"
 
