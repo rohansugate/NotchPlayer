@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var api = APIClient(settings: settings)
     private lazy var soundEqualizer = SoundEqualizer(settings: settings, player: player)
     private lazy var beatGlow = BeatGlowController(settings: settings, player: player)
+    private lazy var headphones = HeadphonesMonitor()
 
     private var island: IslandController?
     private var dashboardWindow: DashboardWindowController?
@@ -63,7 +64,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let islandLyrics = ProcessInfo.processInfo.arguments.contains("--island")
         #endif
 
-        island = IslandController(player: player, settings: settings, lyrics: lyrics)
+        island = IslandController(
+            player: player,
+            settings: settings,
+            lyrics: lyrics,
+            headphones: headphones
+        )
         keyShortcuts = KeyShortcutController(settings: settings) { [weak self] action in
             self?.performShortcut(action)
         }
@@ -74,7 +80,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             api: api,
             sound: soundEqualizer,
             beatGlow: beatGlow,
-            shortcuts: keyShortcuts
+            shortcuts: keyShortcuts,
+            headphones: headphones
         )
         keyShortcuts?.start()
         stage = LyricsStageController(player: player, lyrics: lyrics, settings: settings)
@@ -83,6 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         beatGlow.start()
 
         island?.show()
+        // The headphone watcher starts quietly: a pair already connected at
+        // launch does not show a moment until it connects again.
+        headphones.start()
         // A relaunch with `--show` comes back to the open player rather than
         // the collapsed notch. Debug builds can also open the Dashboard and
         // the island's lyric page for a local UI check.
@@ -176,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         keyShortcuts?.stop()
+        headphones.stop()
         soundEqualizer.shutdown()
         player.stop()
     }

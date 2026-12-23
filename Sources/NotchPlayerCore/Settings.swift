@@ -589,6 +589,8 @@ final class AppSettings: ObservableObject {
         static let beatGlow = "np.beatGlowEnabled"
         static let beatGlowStyle = "np.beatGlowStyle"
         static let terminalLanguage = "np.terminalLanguage"
+        static let headphonesMoment = "np.headphonesMoment"
+        static let headphonePlayerStyle = "np.headphonePlayerStyle"
         static let keyShortcuts = "np.keyShortcuts"
     }
 
@@ -697,6 +699,16 @@ final class AppSettings: ObservableObject {
 
     @Published var beatGlowStyle: BeatGlowStyle {
         didSet { defaults.set(beatGlowStyle.rawValue, forKey: Key.beatGlowStyle) }
+    }
+
+    /// Whether a new pair of headphones shows in the island for a moment.
+    @Published var headphonesMoment: Bool {
+        didSet { defaults.set(headphonesMoment, forKey: Key.headphonesMoment) }
+    }
+
+    /// How headphones show in the open player: a turning 360° model or an icon.
+    @Published var headphonePlayerStyle: HeadphonePlayerStyle {
+        didSet { defaults.set(headphonePlayerStyle.rawValue, forKey: Key.headphonePlayerStyle) }
     }
 
     /// The code language the Terminal style types the line in. Only that
@@ -924,6 +936,10 @@ final class AppSettings: ObservableObject {
         equalizerEnabled = defaults.object(forKey: Key.equalizerEnabled) as? Bool ?? false
         beatGlowEnabled = defaults.object(forKey: Key.beatGlow) as? Bool ?? false
         beatGlowStyle = BeatGlowStyle(rawValue: defaults.string(forKey: Key.beatGlowStyle) ?? "") ?? .rim
+        headphonesMoment = defaults.object(forKey: Key.headphonesMoment) as? Bool ?? true
+        headphonePlayerStyle = HeadphonePlayerStyle(
+            rawValue: defaults.string(forKey: Key.headphonePlayerStyle) ?? ""
+        ) ?? .turning
         let rawBands = defaults.array(forKey: Key.equalizerBands) as? [Double]
             ?? EqualizerPreset.flat.gains
         let bands = EqualizerBand.allCases.map { band -> Double in

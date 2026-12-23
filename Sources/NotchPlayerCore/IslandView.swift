@@ -8,6 +8,7 @@ struct IslandView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var state: IslandState
     @ObservedObject var lyrics: LyricsService
+    @ObservedObject var headphones: HeadphonesMonitor
 
     private var shape: AnyShape {
         switch settings.islandShape {
@@ -88,6 +89,8 @@ struct IslandView: View {
             Color.clear
         case .peek:
             peekRow.padding(.horizontal, IslandCardMetrics.padding)
+        case .moment:
+            momentRow.padding(.horizontal, IslandCardMetrics.padding)
         case .open:
             VStack(spacing: IslandCardMetrics.switcherGap) {
                 Group {
@@ -134,6 +137,30 @@ struct IslandView: View {
         }
     }
 
+    /// The headphone moment: the art turns, and the name and battery sit
+    /// beside it for a few seconds after the pair connects.
+    private var momentRow: some View {
+        let moment = state.moment?.device
+        let name = moment?.name ?? "Headphones"
+        let status = moment?.statusText ?? "Connected"
+        return HStack(spacing: 10) {
+            HeadphonesArt(turning: true, size: 34, tint: .white)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name)
+                    .font(AppTypography.interface(12, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(status)
+                    .font(AppTypography.interface(9))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(name), \(status)")
+    }
+
     /// The song over its artist: the same pair in the hover row and the card,
     /// at the two sizes.
     private func songText(titleSize: CGFloat, artistSize: CGFloat, spacing: CGFloat) -> some View {
@@ -168,6 +195,15 @@ struct IslandView: View {
                 }
 
                 Spacer(minLength: 0)
+
+                if player.track?.isPlaying == true, headphones.device != nil {
+                    HeadphonesArt(
+                        turning: settings.headphonePlayerStyle == .turning,
+                        size: 22,
+                        tint: .white
+                    )
+                    .accessibilityLabel("Playing in \(headphones.device?.name ?? "headphones")")
+                }
 
                 if player.track?.isPlaying == true {
                     bars

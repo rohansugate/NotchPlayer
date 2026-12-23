@@ -18,6 +18,7 @@ Notch Player is a tiny Mac music player that lives at the top of your screen. Co
 - **Album art on the desktop** — Put the album cover, a blurred cover, a cover with your own blur amount, or a spinning vinyl record on the desktop behind your icons and windows. Pick Custom and drag the slider to set the blur. It works with every lyric style. Turn off “Lyrics on the desktop” and only the art shows.
 - **Album cover color** — Pick Album as the word color and the words take the color that covers the most of the album sleeve. The app keeps it readable on black and white themes.
 - **Beat Glow** — A glow around the edges of your screen that flares with the beat. Choose Rim, Edges, Corners, or Sides.
+- **Headphones** — When your headphones connect, the island shows them for a moment with their battery. In the open player they show as a turning 360° model or a plain icon. Pick both on the Headphones page.
 - **Keyboard shortcuts** — Open the Keys page and pick your own shortcuts for play or pause, next and previous track, earlier and later lyrics, desktop lyrics, the notch card and the Dashboard. They work while another app is in front. Press Delete to clear a shortcut, or Restore Defaults to bring them all back.
 - **Equalizer** — Five bands from 60 Hz to 12 kHz, presets, and a preamp. Filters run in memory.
 - **Native Dashboard and menu bar** — Pick styles, tune the sound, check permissions, and see what is playing.
@@ -43,7 +44,7 @@ Notch Player is a tiny Mac music player that lives at the top of your screen. Co
 Optional checksum for the download:
 
 ```
-SHA-256  b05e5a5091f0a498e29ead42e67c630eb5a948f7c2b4438af66fe319a7c7b728
+SHA-256  88b730f1c5b2b3122ad96d4b89431331051ab2cb923880238669b62a96611327
 ```
 
 ## Build from source

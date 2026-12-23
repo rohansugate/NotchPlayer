@@ -99,6 +99,8 @@ struct IslandMetrics {
             size = CGSize(width: collapsedWidth + 2 * inset, height: collapsedHeight)
         case .peek:
             size = CGSize(width: max(collapsedWidth, 330), height: max(collapsedHeight, notchHeight + 42))
+        case .moment:
+            size = CGSize(width: max(collapsedWidth, 330), height: max(collapsedHeight, notchHeight + 52))
         case .open:
             // Sized to the card: the cover, the times row and the transport,
             // plus the page switcher where it sits under the card.

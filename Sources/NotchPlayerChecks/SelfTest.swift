@@ -52,6 +52,8 @@ enum SelfTest {
             checkAlbumBackdropUI()
             checkKeyShortcuts()
             checkKeysPageUI()
+            checkHeadphones()
+            checkHeadphonesPageUI()
             checkBeatGlow()
             checkVisualMatrix()
         }
@@ -544,7 +546,8 @@ enum SelfTest {
                     player: player,
                     settings: AppSettings.shared,
                     state: state,
-                    lyrics: playerLyrics
+                    lyrics: playerLyrics,
+                    headphones: HeadphonesMonitor()
                 )
                 .frame(width: frame.width, height: frame.height)
                 .background(Color.black)

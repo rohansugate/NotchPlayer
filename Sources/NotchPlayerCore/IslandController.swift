@@ -11,16 +11,32 @@ final class IslandController {
     /// Whether the card is open, so the menu's one Show/Hide entry can name
     /// what it will do.
     var isOpen: Bool { state.mode == .open }
+    /// How long a headphone moment stays before the island collapses.
+    static let momentDuration: TimeInterval = 3.2
+
     private let player: NowPlayingService
     private let settings: AppSettings
     private var cancellables: Set<AnyCancellable> = []
     private var screenToken: NSObjectProtocol?
+    private var momentTask: Task<Void, Never>?
 
-    init(player: NowPlayingService, settings: AppSettings, lyrics: LyricsService) {
+    init(
+        player: NowPlayingService,
+        settings: AppSettings,
+        lyrics: LyricsService,
+        headphones: HeadphonesMonitor? = nil
+    ) {
         self.player = player
         self.settings = settings
+        let headphones = headphones ?? HeadphonesMonitor()
 
-        let view = IslandView(player: player, settings: settings, state: state, lyrics: lyrics)
+        let view = IslandView(
+            player: player,
+            settings: settings,
+            state: state,
+            lyrics: lyrics,
+            headphones: headphones
+        )
         panel = IslandPanel(rootView: view)
 
         state.$mode
@@ -29,7 +45,26 @@ final class IslandController {
                 // Collapsing returns the island to the player card, so the next
                 // hover always shows what is playing rather than a stale page.
                 if case .collapsed = mode { self?.state.page = .nowPlaying }
+                if mode != .moment {
+                    self?.momentTask?.cancel()
+                    self?.momentTask = nil
+                    self?.state.moment = nil
+                }
                 self?.apply(mode: mode, animated: true)
+            }
+            .store(in: &cancellables)
+
+        // A new pair of headphones shows in the island for a moment, unless
+        // the page turned that off or the player is already open. A disconnect
+        // ends a moment that is still showing.
+        headphones.$connectionEvent
+            .sink { [weak self] event in
+                guard let self else { return }
+                if let event {
+                    self.presentMoment(event)
+                } else if self.state.mode == .moment {
+                    self.state.mode = .collapsed
+                }
             }
             .store(in: &cancellables)
 
@@ -78,6 +113,10 @@ final class IslandController {
     /// The panel's frame; the selftest checks the Dashboard shape switch.
     var frame: NSRect { panel.frame }
 
+    /// Read by the checks: what the island is showing now.
+    var mode: IslandMode { state.mode }
+    var momentDevice: HeadphonesDevice? { state.moment?.device }
+
     /// Tears down the selftest's throwaway panel once it has been measured.
     func hide() {
         panel.orderOut(nil)
@@ -94,6 +133,24 @@ final class IslandController {
     func open(_ page: IslandPage) {
         state.page = page
         state.mode = .open
+    }
+
+    private func presentMoment(_ event: HeadphonesConnectionEvent) {
+        guard settings.headphonesMoment else { return }
+        // The player card already owns the island; a moment would cover it.
+        guard state.mode != .open else { return }
+        let alreadyShowing = state.mode == .moment && state.moment?.id == event.id
+        state.moment = event
+        guard !alreadyShowing else { return }
+        state.mode = .moment
+        momentTask?.cancel()
+        momentTask = Task { [weak self] in
+            try? await Task.sleep(
+                nanoseconds: UInt64(Self.momentDuration * 1_000_000_000)
+            )
+            guard !Task.isCancelled, let self, self.state.mode == .moment else { return }
+            self.state.mode = .collapsed
+        }
     }
 
     private func apply(
