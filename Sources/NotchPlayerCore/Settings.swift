@@ -55,7 +55,7 @@ enum CoverSize: String, CaseIterable, Identifiable {
 enum LyricsDesktop: String, CaseIterable, Identifiable {
     /// Every desktop at once.
     case all
-    /// Whichever desktop is showing.
+    /// The desktop showing on the active display.
     case follow
     /// The one desktop the user picked, kept through switching away.
     case desktop
@@ -72,8 +72,8 @@ enum LyricsDesktop: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .all: return "The lyrics show on every desktop at the same time."
-        case .follow: return "The lyrics move to whichever desktop you switch to."
+        case .all: return "The lyrics show on every desktop of every display at the same time."
+        case .follow: return "The lyrics move to the showing desktop on the display you use."
         case .desktop: return "The lyrics stay on the desktop you pick above."
         }
     }

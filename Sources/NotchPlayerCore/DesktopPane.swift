@@ -125,7 +125,8 @@ struct DesktopPane: View {
 
             Text(
                 "Click a number to keep the lyrics on that desktop: they stay there when you switch away, "
-                    + "and Follow moves them with you instead. All shows them on every desktop at once. "
+                    + "and Follow moves them with you to the showing desktop on the display you use instead. "
+                    + "All shows them on every desktop of every display at once. "
                     + "The island itself keeps showing on every desktop."
             )
             .font(AppTypography.interface(11))

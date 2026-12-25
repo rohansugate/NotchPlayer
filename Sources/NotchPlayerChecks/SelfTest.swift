@@ -724,32 +724,109 @@ enum SelfTest {
                 "\(controller.collectionBehavior)"
             )
             settings.lyricsDesktop = .all
-            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+            // The join into every desktop is checked again a moment later,
+            // so wait for that before counting the stages.
+            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
             expect(
                 "all reaches the lyrics stage",
                 controller.collectionBehavior.contains(.canJoinAllSpaces),
                 "\(controller.collectionBehavior)"
             )
 
-            guard let desktops = Spaces.displays()?.first?.desktops else {
+            // A window that joins every Space covers the desktops of one
+            // display only, so each screen needs its own stage panel.
+            let screens = NSScreen.screens
+            func fills(_ rect: NSRect, _ screen: NSScreen) -> Bool {
+                abs(rect.minX - screen.frame.minX) < 1
+                    && abs(rect.minY - screen.frame.minY) < 1
+                    && abs(rect.width - screen.frame.width) < 1
+                    && abs(rect.height - screen.frame.height) < 1
+            }
+            let stages = controller.panelsForChecks
+            expect(
+                "all desktops puts a stage on every screen",
+                stages.count == screens.count
+                    && screens.allSatisfy { screen in
+                        stages.contains { $0.isVisible && fills($0.frame, screen) }
+                    }
+                    && stages.allSatisfy {
+                        $0.collectionBehavior.contains(.canJoinAllSpaces)
+                    },
+                "\(stages.count) stages for \(screens.count) screens, "
+                    + "frames \(stages.map(\.frame))"
+            )
+
+            // Hiding the lyrics closes the extra stages as well; showing
+            // them again puts a stage back on every screen.
+            settings.showLyricsOnDesktop = false
+            controller.sync()
+            expect(
+                "hiding all desktops closes the extra stages",
+                !controller.isVisible && controller.panelsForChecks.count == 1,
+                "\(controller.panelsForChecks.count) stages"
+            )
+            settings.showLyricsOnDesktop = true
+            controller.sync()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            expect(
+                "showing all desktops again fills every screen",
+                controller.panelsForChecks.count == screens.count
+                    && controller.panelsForChecks.allSatisfy(\.isVisible),
+                "\(controller.panelsForChecks.count) stages for \(screens.count) screens"
+            )
+
+            guard let displays = Spaces.displays() else {
                 print("desktops: SkyLight did not answer")
                 return
             }
-            expect("at least one desktop", desktops.count >= 1, "\(desktops.count)")
-            if let current = desktops.current {
+            let builtIn = displays[0].desktops
+            expect("at least one desktop", builtIn.count >= 1, "\(builtIn.count)")
+            if let current = builtIn.current {
                 expect(
                     "current desktop in range",
-                    (1...desktops.count).contains(current),
-                    "\(current) of \(desktops.count)"
+                    (1...builtIn.count).contains(current),
+                    "\(current) of \(builtIn.count)"
                 )
-                print("desktop \(current) of \(desktops.count)")
+                print("desktop \(current) of \(builtIn.count)")
             } else {
                 print("desktops: a full-screen app is showing")
             }
 
+            // Follow reads the display SkyLight names as active, not only the
+            // island's display: with the second display active, its showing
+            // desktop is the one to follow, and a full-screen app there has
+            // no counted desktop to follow.
+            let firstDisplay = Spaces.Display(
+                id: "first", name: "First", screen: nil,
+                desktops: Spaces.Desktops(ids: [10, 11, 12], current: 2)
+            )
+            let secondDisplay = Spaces.Display(
+                id: "second", name: "Second", screen: nil,
+                desktops: Spaces.Desktops(ids: [20, 21], current: 1)
+            )
+            let fullDisplay = Spaces.Display(
+                id: "full", name: "Full", screen: nil,
+                desktops: Spaces.Desktops(ids: [30], current: nil)
+            )
+            let made = [firstDisplay, secondDisplay]
+            expect(
+                "follow reads the active display's desktop",
+                Spaces.showingSpace(activeID: "first", displays: made) == 11
+                    && Spaces.showingSpace(activeID: "second", displays: made) == 20
+                    && Spaces.showingSpace(activeID: "gone", displays: made) == nil
+                    && Spaces.showingSpace(activeID: nil, displays: made) == nil
+                    && Spaces.showingSpace(activeID: "full", displays: [fullDisplay]) == nil,
+                "first \(String(describing: Spaces.showingSpace(activeID: "first", displays: made))), "
+                    + "second \(String(describing: Spaces.showingSpace(activeID: "second", displays: made)))"
+            )
+
             // The picker is only real if SkyLight puts the stage on the desktop
-            // it names, and Follow has to bring it back to the one showing.
-            if let current = desktops.current, desktops.count > 1 {
+            // it names, and Follow has to bring it to the showing desktop of
+            // the active display, on any screen.
+            if let pinDisplay = displays.first(where: {
+                $0.desktops.count > 1 && $0.desktops.current != nil
+            }), let current = pinDisplay.desktops.current {
+                let desktops = pinDisplay.desktops
                 let target = current == desktops.count ? 1 : desktops.count
                 settings.pinnedSpace = desktops.ids[target - 1]
                 settings.lyricsDesktop = .desktop
@@ -763,29 +840,63 @@ enum SelfTest {
                     landed == [desktops.ids[target - 1]],
                     "on \(landed), wanted \(desktops.ids[target - 1])"
                 )
+                expect(
+                    "leaving all desktops closes the extra stages",
+                    controller.panelsForChecks.count == 1,
+                    "\(controller.panelsForChecks.count) stages"
+                )
 
                 settings.lyricsDesktop = .follow
-                let followed = waitForSpaces([desktops.ids[current - 1]]) {
-                    Spaces.spaces(of: controller.windowNumber)
+                // A full-screen app on the active display has no counted
+                // desktop, so there is nothing for Follow to land on then.
+                if Spaces.currentSpace() != nil {
+                    @MainActor func onActiveDesktop() -> Bool {
+                        guard let active = Spaces.currentSpace() else { return false }
+                        return Spaces.spaces(of: controller.windowNumber) == [active]
+                    }
+                    let deadline = Date().addingTimeInterval(4)
+                    while !onActiveDesktop() && Date() < deadline {
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+                    }
+                    expect(
+                        "follow brings the stage to the active display's showing desktop",
+                        onActiveDesktop(),
+                        "on \(Spaces.spaces(of: controller.windowNumber)), "
+                            + "active \(String(describing: Spaces.currentSpace()))"
+                    )
+                    if let active = Spaces.currentSpace(),
+                       let found = Spaces.desktop(of: active),
+                       let screen = found.display.screen {
+                        print("follow desktop \(found.number) of \(found.display.desktops.count) on \(found.display.name)")
+                        let frame = controller.panelsForChecks.first?.frame
+                        expect(
+                            "follow fills the active display's screen",
+                            frame.map { fills($0, screen) } == true,
+                            "screen \(screen.frame), stage \(String(describing: frame))"
+                        )
+                    }
+                } else {
+                    print("follow: a full-screen app is showing")
                 }
-                expect(
-                    "follow brings the stage back to the desktop showing",
-                    followed == [desktops.ids[current - 1]],
-                    "on \(followed), wanted \(desktops.ids[current - 1])"
-                )
             }
 
-            // A pick on the other display has to fill that display's screen,
-            // not stay the size of the display the island is on. No display
-            // but the built-in one means there is nothing to check.
-            if let other = Spaces.displays()?.dropFirst().first,
-               let screen = other.screen, let space = other.desktops.ids.first {
+            // A pick on the other display has to land on that display's
+            // desktop and fill its screen, not stay on the island's display.
+            // No display but the built-in one means there is nothing to check.
+            if let other = displays.dropFirst().first,
+               let screen = other.screen,
+               let space = other.desktops.showingSpace ?? other.desktops.ids.first {
                 settings.pinnedSpace = space
                 settings.lyricsDesktop = .desktop
+                let landed = waitForSpaces([space]) {
+                    Spaces.spaces(of: controller.windowNumber)
+                }
+                let frame = controller.panelsForChecks.first?.frame
                 expect(
                     "a pick on another display fills that screen",
-                    controller.stageScreen() == screen,
-                    "\(String(describing: controller.stageScreen()?.frame))"
+                    landed == [space] && frame.map { fills($0, screen) } == true,
+                    "landed \(landed), wanted [\(space)], "
+                        + "screen \(screen.frame), stage \(String(describing: frame))"
                 )
             }
 

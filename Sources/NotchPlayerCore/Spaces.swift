@@ -13,6 +13,12 @@ enum Spaces {
         let current: Int?
 
         var count: Int { ids.count }
+
+        /// The Space showing now on this display, or nil in a full-screen app.
+        var showingSpace: UInt64? {
+            guard let current else { return nil }
+            return ids[current - 1]
+        }
     }
 
     /// A display and its desktops. The notched display comes first: that is
@@ -29,6 +35,7 @@ enum Spaces {
 
     private typealias MainConnectionID = @convention(c) () -> Int32
     private typealias CopyManagedDisplaySpaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
+    private typealias CopyActiveMenuBarDisplayIdentifier = @convention(c) (Int32) -> Unmanaged<CFString>?
     private typealias CopySpacesForWindows = @convention(c) (Int32, UInt32, CFArray) -> Unmanaged<CFArray>?
     private typealias MoveWindowsToManagedSpace = @convention(c) (Int32, CFArray, UInt64) -> Void
 
@@ -96,13 +103,40 @@ enum Spaces {
         return nil
     }
 
-    /// The Space showing on any display, or nil in a full-screen app.
-    static func currentSpace() -> UInt64? {
-        for display in displays() ?? [] {
-            guard let current = display.desktops.current else { continue }
-            return display.desktops.ids[current - 1]
+    /// The UUID of the display whose menu bar is active: the display the user
+    /// is working on, which can be another screen than the island's. Nil when
+    /// SkyLight does not answer.
+    static func activeDisplayID() -> String? {
+        guard
+            let connection,
+            let copyID = symbol(
+                "SLSCopyActiveMenuBarDisplayIdentifier",
+                as: CopyActiveMenuBarDisplayIdentifier.self
+            ),
+            let identifier = copyID(connection)?.takeRetainedValue()
+        else { return nil }
+        return identifier as String
+    }
+
+    /// The Space showing on the display `activeID` in `displays`: the desktop
+    /// Follow moves to. Nil when the display is not listed or is in a
+    /// full-screen app, where no counted desktop is showing.
+    static func showingSpace(activeID: String?, displays: [Display]) -> UInt64? {
+        guard let activeID, let display = displays.first(where: { $0.id == activeID }) else {
+            return nil
         }
-        return nil
+        return display.desktops.showingSpace
+    }
+
+    /// The Space showing on the active display, on any screen. Falls back to
+    /// the first display with a showing desktop when SkyLight does not name
+    /// the active one. Nil in a full-screen app on the active display.
+    static func currentSpace() -> UInt64? {
+        let all = displays() ?? []
+        if let active = activeDisplayID(), all.contains(where: { $0.id == active }) {
+            return showingSpace(activeID: active, displays: all)
+        }
+        return all.lazy.compactMap(\.desktops.showingSpace).first
     }
 
     /// The desktops `window` is on, as Space ids; empty for a hidden window.

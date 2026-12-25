@@ -87,6 +87,13 @@ final class LyricsStageController {
     private let insets: StageInsets
     private var cancellables: Set<AnyCancellable> = []
     private var visible = false
+    /// One stage per other display while the lyrics are on every desktop: a
+    /// window that joins every Space covers every desktop of its own display
+    /// only, so each display needs its own panel.
+    private var extraPanels: [(screen: NSScreen, panel: NSPanel, insets: StageInsets)] = []
+    /// The Space the follow stage was last put on, so the timer that watches
+    /// the active display does nothing while nothing changed.
+    private var followedSpace: UInt64?
 
     init(player: NowPlayingService, lyrics: LyricsService, settings: AppSettings) {
         self.player = player
@@ -171,6 +178,17 @@ final class LyricsStageController {
             }
         }
 
+        // Moving focus to another display need not change the active Space,
+        // and SkyLight does not announce the active display, so Follow also
+        // checks on a short timer while the stage is visible.
+        Timer.publish(every: 0.5, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] _ in
+                guard let self, self.visible, self.settings.lyricsDesktop == .follow else { return }
+                self.followActiveDesktop(mode: .follow)
+            }
+            .store(in: &cancellables)
+
         // The stage lives as long as the app, so the observation is never removed.
         _ = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
@@ -199,6 +217,12 @@ final class LyricsStageController {
 
     /// The stage's window visibility; the selftest checks the hide path.
     var isVisible: Bool { panel.isVisible }
+
+    #if DEBUG
+    /// Every stage panel, the island display's first; the selftest checks
+    /// that "All desktops" covers each screen.
+    var panelsForChecks: [NSPanel] { [panel] + extraPanels.map(\.panel) }
+    #endif
 
     private static func makePanel(
         player: NowPlayingService,
@@ -249,6 +273,9 @@ final class LyricsStageController {
 
         if desktop == .all {
             panel.collectionBehavior = desktop.collectionBehavior
+            // Every display gets a stage of its own; the island's display
+            // keeps the original panel, moved back to its screen.
+            reposition()
             // A window that has just left a pinned desktop can ignore
             // canJoinAllSpaces in the same turn (measured across displays),
             // so the join is checked and the stage built again if it did not
@@ -330,14 +357,14 @@ final class LyricsStageController {
     }
 
     /// `.moveToActiveSpace` does not re-home a window that already has a Space,
-    /// so following after a pin needs one explicit move to the desktop showing.
+    /// so following after a pin needs one explicit move to the desktop showing
+    /// on the active display, which may be on another screen.
     private func followActiveDesktop(mode: LyricsDesktop) {
         guard mode == .follow, let target = Spaces.currentSpace() else { return }
-        guard !Spaces.spaces(of: panel.windowNumber).contains(target) else {
-            reposition()
-            return
-        }
-        moveWindow(to: target)
+        let onTarget = Spaces.spaces(of: panel.windowNumber).contains(target)
+        if onTarget, followedSpace == target { return }
+        followedSpace = target
+        if !onTarget { moveWindow(to: target) }
         reposition()
     }
 
@@ -402,6 +429,7 @@ final class LyricsStageController {
             visible = false
             settings.stageVisible = false
             panel.orderOut(nil)
+            syncExtraPanels()
         }
     }
 
@@ -410,6 +438,14 @@ final class LyricsStageController {
         // The stage fills the entire screen with the line, under the desktop
         // icons and behind every ordinary window, rather than sitting in a
         // card in the middle.
+        place(panel, insets: insets, on: screen)
+        // A display added or removed changes which screens still need one.
+        syncExtraPanels()
+    }
+
+    /// Fills `screen` with `window` and sets the menu bar and Dock edges of
+    /// its view, so Arcade's words stay clear of them.
+    private func place(_ window: NSPanel, insets: StageInsets, on screen: NSScreen) {
         let frame = screen.frame
         let visibleFrame = screen.visibleFrame
         insets.edgeInsets = EdgeInsets(
@@ -418,6 +454,40 @@ final class LyricsStageController {
             bottom: max(0, visibleFrame.minY - frame.minY),
             trailing: max(0, frame.maxX - visibleFrame.maxX)
         )
-        panel.setFrame(frame, display: true)
+        window.setFrame(frame, display: true)
+    }
+
+    /// Keeps one stage panel on every screen while the lyrics show on every
+    /// desktop. A window that joins every Space covers all the desktops of
+    /// one display only, so each other display gets its own panel. Leaving
+    /// that choice or hiding the lyrics closes the extra panels.
+    private func syncExtraPanels() {
+        let primary = stageScreen()
+        let wanted = (visible && settings.lyricsDesktop == .all)
+            ? NSScreen.screens.filter { $0 !== primary }
+            : []
+        extraPanels.removeAll { extra in
+            let stays = wanted.contains { $0 === extra.screen }
+            if !stays { extra.panel.close() }
+            return !stays
+        }
+        for screen in wanted {
+            if let existing = extraPanels.first(where: { $0.screen === screen }) {
+                place(existing.panel, insets: existing.insets, on: screen)
+                if !existing.panel.isVisible { existing.panel.orderFrontRegardless() }
+                continue
+            }
+            let extraInsets = StageInsets()
+            let extra = Self.makePanel(
+                player: player,
+                lyrics: lyrics,
+                settings: settings,
+                desktop: .all,
+                insets: extraInsets
+            )
+            place(extra, insets: extraInsets, on: screen)
+            extra.orderFrontRegardless()
+            extraPanels.append((screen: screen, panel: extra, insets: extraInsets))
+        }
     }
 }

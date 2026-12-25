@@ -391,6 +391,9 @@ extension SelfTest {
         stageSettings.stageVisible = false
         let stagePlayer = NowPlayingService()
         stagePlayer.seedSample()
+        // Pin the sample inside a line so the still render never lands on a
+        // gap or the prelude, where the words would be unlit.
+        stagePlayer.alignDemo(to: DemoLyrics.previewTime)
         let stageInsets = StageInsets()
         stageInsets.edgeInsets = EdgeInsets(
             top: topInset,

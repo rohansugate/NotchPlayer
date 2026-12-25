@@ -45,7 +45,7 @@ Notch Player is a tiny Mac music player that lives at the top of your screen. Co
 Optional checksum for the download:
 
 ```
-SHA-256  98d55504525fcb496fcfff3d9d3adb7d43d2362c3516219e5d9d5db1480614ae
+SHA-256  370863c1e15a8f4da28a4603cdf3996132d169b1f978ca6de6b71b081ba5260e
 ```
 
 ## Build from source
