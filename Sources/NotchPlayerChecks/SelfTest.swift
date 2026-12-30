@@ -22,7 +22,9 @@ enum SelfTest {
         checkIslandShapeSwitch()
         checkLyricsDesktop()
         checkLyrics()
+        checkLyricsCache()
         checkNetEase()
+        checkKugou()
         checkWordTiming()
         checkIntro()
         checkCollage()
@@ -1052,9 +1054,15 @@ enum SelfTest {
             LyricsService.fits([LyricLine(start: 140, text: "outro")], duration: 209)
         )
         expect(
-            "thirteen lyric styles",
+            "fourteen lyric styles",
             LyricsStyle.allCases.map(\.title)
-                == ["Lines", "Big Words", "Lens", "Crawl", "Stars", "Beacon", "Collage", "Flowers", "Neon Title", "Clouds", "Arcade", "Terminal", "Newspaper Match Cut"]
+                == ["Lines", "Big Words", "Lens", "Crawl", "Stars", "Beacon", "Collage", "Flowers", "Neon Title", "Clouds", "Arcade", "Terminal", "Newspaper Match Cut", "Native Apps"]
+        )
+        expect(
+            "the native style stacks the line as bubbles and a now playing card",
+            LyricsStyle(rawValue: "native") == .native
+                && LyricsStyle.native.subtitle == "The line as chat bubbles, a note, and a now playing card."
+                && !LyricsStyle.native.usesWordColor
         )
         expect(
             "the newspaper style cuts the line onto fresh pages",
@@ -1155,6 +1163,131 @@ enum SelfTest {
                 && abs(Flowers.growth(index: 2, active: 2, progress: 1) - 1) < 1e-9
                 && abs(Flowers.growth(index: 3, active: 2, progress: 1) - 0.55) < 1e-9
         )
+    }
+
+    /// Fetched lyrics stay on disk, so a song played again loads from the
+    /// cache instead of asking the services every time. A song with no lyrics
+    /// is remembered too, for a week.
+    private static func checkLyricsCache() {
+        MainActor.assumeIsolated {
+            let empty = URL(fileURLWithPath: NSTemporaryDirectory())
+                .appendingPathComponent("np-no-lyrics-\(UUID().uuidString)", isDirectory: true)
+            let track = Track(
+                source: .spotify,
+                title: "Cache Check \(UUID().uuidString)",
+                artist: "Checker",
+                album: "",
+                duration: 180,
+                position: 0,
+                isPlaying: true,
+                artwork: nil,
+                filePath: nil
+            )
+            let missingTrack = Track(
+                source: .spotify,
+                title: "Cache Check None \(UUID().uuidString)",
+                artist: "Checker",
+                album: "",
+                duration: 180,
+                position: 0,
+                isPlaying: true,
+                artwork: nil,
+                filePath: nil
+            )
+            let key = LyricsService.cacheKey(for: track)
+            let missingKey = LyricsService.cacheKey(for: missingTrack)
+            let oldMark = LyricsCache.url(for: missingKey)
+                .deletingLastPathComponent()
+                .appendingPathComponent(LyricsCache.hash("2\u{1}" + missingKey) + ".missing")
+            defer {
+                try? FileManager.default.removeItem(at: LyricsCache.url(for: key))
+                try? FileManager.default.removeItem(at: LyricsCache.url(for: missingKey))
+                try? FileManager.default.removeItem(at: oldMark)
+            }
+
+            let lines = [
+                LyricLine(start: 1, text: "first line"),
+                LyricLine(start: 2.5, text: "second line", cues: [2.5, 3.0])
+            ]
+            LyricsCache.write(lines, for: key)
+            expect(
+                "saved lyrics read back whole",
+                LyricsCache.read(key) == lines,
+                "got \(String(describing: LyricsCache.read(key)))"
+            )
+            expect("a lyric file is not marked missing", !LyricsCache.isMissing(key))
+
+            func wait(_ ready: () -> Bool) -> Bool {
+                let deadline = Date().addingTimeInterval(3)
+                while !ready() && Date() < deadline {
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+                }
+                return ready()
+            }
+
+            // A repeat play reads the saved words without calling the network.
+            let service = LyricsService()
+            var done = false
+            Task { @MainActor in
+                await service.load(for: track, folder: empty.path)
+                done = true
+            }
+            let cachedDone = wait { done }
+            expect(
+                "a repeat play loads lyrics from the cache",
+                cachedDone && service.source == .cache && service.lines == lines,
+                "done \(cachedDone) source \(String(describing: service.source))"
+            )
+
+            // A song with no lyrics is not looked up again on the next play.
+            LyricsCache.writeMissing(for: missingKey)
+            expect("a no-lyrics result is saved", LyricsCache.isMissing(missingKey))
+            let missingService = LyricsService()
+            done = false
+            let started = Date()
+            Task { @MainActor in
+                await missingService.load(for: missingTrack, folder: empty.path)
+                done = true
+            }
+            let missingDone = wait { done }
+            expect(
+                "a repeat play with no lyrics skips the lookup",
+                missingDone && missingService.missing
+                    && missingService.status == "No lyrics for this track"
+                    && Date().timeIntervalSince(started) < 2.5,
+                "done \(missingDone) status \(missingService.status)"
+            )
+
+            // The mark runs out after a week, so new lyrics get found later.
+            LyricsCache.writeMissing(
+                for: missingKey,
+                now: Date().addingTimeInterval(-LyricsCache.missingLifetime - 60)
+            )
+            expect("an old no-lyrics mark runs out", !LyricsCache.isMissing(missingKey))
+
+            // A mark from a build before Kugou existed has an older name: it
+            // is ignored and swept from the folder, so the song is looked up
+            // again.
+            try? Data().write(to: oldMark)
+            expect("a mark from an older build is ignored", !LyricsCache.isMissing(missingKey))
+            LyricsCache.sweepOldMarks()
+            expect(
+                "an older mark is removed from the cache",
+                !FileManager.default.fileExists(atPath: oldMark.path)
+            )
+            LyricsCache.writeMissing(for: missingKey)
+            LyricsCache.sweepOldMarks()
+            expect("a current no-lyrics mark survives the sweep", LyricsCache.isMissing(missingKey))
+
+            // New words clear the mark, and the mark drops older words.
+            LyricsCache.writeMissing(for: missingKey)
+            LyricsCache.write(lines, for: missingKey)
+            expect("new lyrics clear the no-lyrics mark", !LyricsCache.isMissing(missingKey))
+            LyricsCache.writeMissing(for: missingKey)
+            expect("a no-lyrics mark drops old words", LyricsCache.read(missingKey) == nil)
+            LyricsCache.clearMissing(for: missingKey)
+            expect("the no-lyrics mark can be cleared", !LyricsCache.isMissing(missingKey))
+        }
     }
 
     /// The Flowers backgrounds: Type Garden's ten papers are all offered, and
@@ -1697,24 +1830,33 @@ enum SelfTest {
 
         // The fallback outcome: the "no lyrics" / "couldn't reach" split.
         if case .found(let fallback, let source) = LyricsService.resolve(
-            .found([LyricLine(start: 1, text: "words")]),
+            netEase: .found([LyricLine(start: 1, text: "words")]),
+            kugou: .none,
             lrclibFailed: true
         ) {
             expect("fallback keeps the words", fallback.count == 1 && source == .netEase)
         } else {
             fail("fallback loses the found lyrics")
         }
-        if case .notFound = LyricsService.resolve(.none, lrclibFailed: true) {
+        if case .notFound = LyricsService.resolve(netEase: .none, kugou: .none, lrclibFailed: true) {
             expect("fallback reports no lyrics", true)
         } else {
             fail("fallback misreports an empty answer")
         }
-        if case .unreachable = LyricsService.resolve(.unreachable, lrclibFailed: true) {
+        if case .unreachable = LyricsService.resolve(
+            netEase: .unreachable,
+            kugou: .unreachable,
+            lrclibFailed: true
+        ) {
             expect("fallback reports both unreachable", true)
         } else {
             fail("fallback misreports a double miss")
         }
-        if case .notFound = LyricsService.resolve(.unreachable, lrclibFailed: false) {
+        if case .notFound = LyricsService.resolve(
+            netEase: .unreachable,
+            kugou: .unreachable,
+            lrclibFailed: false
+        ) {
             expect("fallback keeps lrclib's answer", true)
         } else {
             fail("fallback overrides lrclib")
@@ -1746,6 +1888,140 @@ enum SelfTest {
             searchURL.contains("music.163.com/api/search/get") && searchURL.contains("s=Sucker%20Jonas%20Brothers"),
             searchURL
         )
+    }
+
+    /// The last fallback: its search, lyric candidates, base64 download, the
+    /// match that picks the studio cut, and the order of the outcomes.
+    private static func checkKugou() {
+        let search = """
+        {"data":{"info":[
+            {"hash":"aaa","songname":"Sucker","singername":"Jonas Brothers","duration":181},
+            {"hash":"bbb","songname":"Sucker (Live)","singername":"Jonas Brothers","duration":193},
+            {"hash":"ccc","songname":"Sucker","singername":"Cover Band","duration":181}
+        ]}}
+        """
+        let songs = Kugou.songs(from: Data(search.utf8))
+        expect("kugou reads the search", songs.count == 3, "got \(songs.count)")
+        expect("kugou reads the duration", songs.first.map { abs($0.duration - 181) < 0.01 } ?? false)
+
+        let best = Kugou.best(of: songs, title: "Sucker", artist: "Jonas Brothers", duration: 181)
+        expect("kugou picks the studio cut", best?.hash == "aaa", "got \(best?.hash ?? "nil")")
+        let live = Kugou.best(of: songs, title: "Sucker (Live)", artist: "Jonas Brothers", duration: 193)
+        expect("kugou picks the live cut", live?.hash == "bbb", "got \(live?.hash ?? "nil")")
+        expect(
+            "kugou ignores another song",
+            Kugou.best(of: songs, title: "Sugar", artist: "Jonas Brothers", duration: 181) == nil
+        )
+        expect(
+            "kugou refuses another artist",
+            Kugou.best(of: [songs[2]], title: "Sucker", artist: "Jonas Brothers", duration: 181) == nil
+        )
+        expect("kugou ignores bad json", Kugou.songs(from: Data("{".utf8)).isEmpty)
+        expect("kugou ignores a null result", Kugou.songs(from: Data(#"{"data":null}"#.utf8)).isEmpty)
+        expect(
+            "kugou skips a hit without a hash",
+            Kugou.songs(from: Data(
+                #"{"data":{"info":[{"songname":"Sucker","singername":"Jonas Brothers","duration":181}]}}"#.utf8
+            )).isEmpty
+        )
+
+        // The lyric search gives an id and a key for the download; a
+        // candidate without either cannot be used.
+        let candidate = Kugou.candidate(from: Data("""
+        {"candidates":[
+            {"id":"163150886","accesskey":"9C191C524F421BBB7B9813CEEEE49341","song":"Sucker"},
+            {"id":"","accesskey":"bad"},
+            {"id":"2","accesskey":""}
+        ]}
+        """.utf8))
+        expect("kugou reads the candidate", candidate?.id == "163150886")
+        expect("kugou reads the access key", candidate?.accessKey == "9C191C524F421BBB7B9813CEEEE49341")
+        expect(
+            "kugou ignores an empty candidate list",
+            Kugou.candidate(from: Data(#"{"candidates":[]}"#.utf8)) == nil
+        )
+        expect("kugou ignores bad candidate json", Kugou.candidate(from: Data("{".utf8)) == nil)
+
+        // The download carries the words as base64.
+        let lrc = "[00:00.00]Lyrics by：Someone\n[00:00.50]We go together\n[00:03.09]Better than birds of a feather\n[00:06.00]"
+        let encoded = Data(lrc.utf8).base64EncodedString()
+        let decoded = Kugou.lyric(from: Data("{\"status\":200,\"content\":\"\(encoded)\",\"fmt\":\"lrc\"}".utf8)) ?? ""
+        expect("kugou decodes the download", decoded.contains("We go together"), decoded)
+        let lines = LyricsCatalog.lines(fromLRC: decoded, duration: 181) ?? []
+        expect("kugou drops the credits", lines.count == 2, "got \(lines.count)")
+        expect("kugou keeps the timings", lines.first.map { abs($0.start - 0.50) < 0.001 } ?? false)
+        expect("kugou keeps the words", lines.first?.text == "We go together", "got \(lines.first?.text ?? "nil")")
+        expect(
+            "kugou ignores a download error",
+            Kugou.lyric(from: Data(#"{"status":400,"content":"","info":"Bad Request"}"#.utf8)) == nil
+        )
+        expect("kugou ignores bad download json", Kugou.lyric(from: Data("{".utf8)) == nil)
+
+        let searchURL = Kugou.searchURL(title: "Sucker", artist: "Jonas Brothers")?.absoluteString ?? ""
+        expect(
+            "kugou search url",
+            searchURL.contains("mobiles.kugou.com/api/v3/search/song")
+                && searchURL.contains("keyword=Sucker%20Jonas%20Brothers"),
+            searchURL
+        )
+        let lyricURL = Kugou.lyricSearchURL(hash: "abc", duration: 181)?.absoluteString ?? ""
+        expect(
+            "kugou lyric search url",
+            lyricURL.contains("krcs.kugou.com/search")
+                && lyricURL.contains("hash=abc") && lyricURL.contains("duration=181"),
+            lyricURL
+        )
+        let downloadURL = Kugou.downloadURL(id: "163150886", accessKey: "KEY")?.absoluteString ?? ""
+        expect(
+            "kugou download url",
+            downloadURL.contains("lyrics.kugou.com/download")
+                && downloadURL.contains("id=163150886") && downloadURL.contains("accesskey=KEY")
+                && downloadURL.contains("fmt=lrc"),
+            downloadURL
+        )
+
+        // NetEase wins when it has the words; Kugou answers when it does not.
+        if case .found(_, let source) = LyricsService.resolve(
+            netEase: .found([LyricLine(start: 0, text: "words")]),
+            kugou: .found([LyricLine(start: 0, text: "other")]),
+            lrclibFailed: true
+        ) {
+            expect("netease beats kugou", source == .netEase)
+        } else {
+            fail("netease beats kugou")
+        }
+        if case .found(let fallback, let source) = LyricsService.resolve(
+            netEase: .none,
+            kugou: .found([LyricLine(start: 1, text: "words")]),
+            lrclibFailed: true
+        ) {
+            expect("kugou fallback keeps the words", fallback.count == 1 && source == .kugou)
+        } else {
+            fail("kugou fallback loses the found lyrics")
+        }
+        if case .found(_, let source) = LyricsService.resolve(
+            netEase: .unreachable,
+            kugou: .found([LyricLine(start: 1, text: "words")]),
+            lrclibFailed: true
+        ) {
+            expect("kugou answers when netease is down", source == .kugou)
+        } else {
+            fail("kugou does not answer when netease is down")
+        }
+        if case .notFound = LyricsService.resolve(netEase: .none, kugou: .unreachable, lrclibFailed: true) {
+            expect("a netease answer keeps no lyrics", true)
+        } else {
+            fail("a netease answer misreports an empty answer")
+        }
+        if case .unreachable = LyricsService.resolve(
+            netEase: .unreachable,
+            kugou: .unreachable,
+            lrclibFailed: true
+        ) {
+            expect("both fallbacks down report unreachable", true)
+        } else {
+            fail("both fallbacks down misreport a double miss")
+        }
     }
 
     private static func checkWordTiming() {
@@ -2796,6 +3072,37 @@ enum SelfTest {
             )
         }
 
+        // Native Apps: with a few lines behind the sung one, the stack shows a
+        // note and the chat bubbles as well as the now playing card.
+        let nativeView = LyricsCanvas(
+            lines: DemoLyrics.lines,
+            style: .native,
+            theme: .black,
+            colors: AlbumPalette.colors(for: nil, theme: .black),
+            position: { _ in 9.5 },
+            paused: true,
+            trackTitle: "Him & I",
+            trackArtist: "G-Eazy, Halsey"
+        )
+        .frame(width: 1512, height: 982)
+        .background(NativePalette.background)
+        let nativeBitmap = renderBitmap(nativeView, scale: 0.5)
+        let hasNote = nativeBitmap.map { bitmap -> Bool in
+            for y in stride(from: 0, to: bitmap.pixelsHigh, by: 2) {
+                for x in stride(from: 0, to: bitmap.pixelsWide, by: 2) {
+                    guard let colour = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
+                    else { continue }
+                    if abs(colour.redComponent - 0.706) < 0.06
+                        && abs(colour.greenComponent - 0.565) < 0.06
+                        && abs(colour.blueComponent - 0.118) < 0.06 {
+                        return true
+                    }
+                }
+            }
+            return false
+        } ?? false
+        expect("the native style shows a note behind the sung line", hasNote)
+
         // A single word that cannot wrap must still fit the card, however long
         // it is: the style shrinks it rather than letting it run off the edges.
         let long = LyricsCanvas(
@@ -3017,6 +3324,14 @@ enum SelfTest {
         // The constellation has to be a web, not only the line's chain: the
         // skipping links and the two long spars are what put connections
         // across the card.
+        // Every offered face has to resolve, including Playfair's medium
+        // instance, so the quiet labels never fall back to the system face.
+        expect(
+            "stars: every font option resolves",
+            AppTypography.isAvailable && StarsFont.allCases.count == 3,
+            "a Stars face is missing"
+        )
+
         let edges = LyricsRenderer.starEdges(count: sky.count)
         expect(
             "stars: the constellation has more links than a path",

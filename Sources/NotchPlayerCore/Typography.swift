@@ -11,6 +11,8 @@ enum AppTypography {
     /// Using the variable file keeps the full Latin, Latin Extended, Cyrillic
     /// and Vietnamese coverage rather than a single subset.
     static let letterName = "PlayfairDisplayRoman-Bold"
+    /// The medium named instance, for the quiet Stars labels.
+    static let letterMediumName = "PlayfairDisplayRoman-Medium"
     static let interfaceName = "DMMono-Regular"
     static let interfaceMediumName = "DMMono-Medium"
     /// The OFL neon face behind Neon Title. Its repeated parallel strokes read
@@ -89,12 +91,20 @@ enum AppTypography {
             && NSFont(name: neonName, size: 12) != nil
             && NSFont(name: cloudName, size: 12) != nil
             && NSFont(name: arcadeName, size: 12) != nil
+            && NSFont(name: letterMediumName, size: 12) != nil
     }
 
     /// The garden's words: the high-contrast Playfair Display bold.
     static func letters(_ size: CGFloat) -> Font {
         register()
         return .custom(letterName, size: size)
+    }
+
+    /// The Stars Playfair option: bold for the sung word, medium for the quiet
+    /// stars, both from the bundled variable file.
+    static func starsPlayfair(_ size: CGFloat, bold: Bool) -> Font {
+        register()
+        return .custom(bold ? letterName : letterMediumName, size: size)
     }
 
     /// The neon tube face for Neon Title.

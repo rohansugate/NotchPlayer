@@ -24,7 +24,8 @@ struct BeatGlowPane: View {
             BeatGlowStylePicker(
                 selection: $settings.beatGlowStyle,
                 paused: !settings.dashboardVisible,
-                isEnabled: settings.beatGlowEnabled
+                isEnabled: settings.beatGlowEnabled,
+                tint: beatGlow.tint
             )
 
             Text("Listening starts only when the switch is on. It reads Music and Spotify's loudness and records nothing.")
@@ -164,6 +165,8 @@ struct BeatGlowStylePicker: View {
     var paused: Bool = false
     /// With the switch off, the caption promises only what picking does.
     var isEnabled: Bool = true
+    /// The colour the current song gives the light, or the hot pink fallback.
+    var tint: Color = BeatGlowLook.color
 
     private let columns = Array(
         repeating: GridItem(.flexible(), spacing: 8, alignment: .top),
@@ -180,7 +183,8 @@ struct BeatGlowStylePicker: View {
                     BeatGlowStyleCard(
                         style: style,
                         selected: selection == style,
-                        paused: paused
+                        paused: paused,
+                        tint: tint
                     ) {
                         selection = style
                     }
@@ -198,8 +202,8 @@ struct BeatGlowStylePicker: View {
             .modifier(CheckFrameProbe(name: "beat-glow-styles"))
 
             Text(isEnabled
-                 ? "Pick one to see it flash on your screen."
-                 : "Pick a style, then switch it on to see it flash on your screen.")
+                 ? "Pick one to see it flash on your screen. The light takes the album's main colour, or hot pink when the song has no cover."
+                 : "Pick a style, then switch it on to see it flash on your screen. The light takes the album's main colour, or hot pink when the song has no cover.")
                 .font(AppTypography.interface(11))
                 .foregroundStyle(.secondary)
         }
@@ -210,6 +214,7 @@ private struct BeatGlowStyleCard: View {
     let style: BeatGlowStyle
     let selected: Bool
     let paused: Bool
+    let tint: Color
     let action: () -> Void
 
     var body: some View {
@@ -248,19 +253,20 @@ private struct BeatGlowStyleCard: View {
                 BeatGlowPicture(
                     style: style,
                     level: level,
-                    notch: style == .rim
+                    notch: style == .rim,
+                    color: tint
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             }
             .overlay(
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
                     .strokeBorder(
-                        selected ? BeatGlowLook.color : Color.clear,
+                        selected ? tint : Color.clear,
                         lineWidth: 2
                     )
                     .padding(-3)
                     .shadow(
-                        color: selected ? BeatGlowLook.color.opacity(0.65) : .clear,
+                        color: selected ? tint.opacity(0.65) : .clear,
                         radius: 6
                     )
             )

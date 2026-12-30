@@ -1,7 +1,8 @@
 Notch Player wallpaper pictures
-All pictures are public domain, from The Metropolitan Museum of Art's Open Access collection (CC0 1.0).
+The paintings are public domain, from The Metropolitan Museum of Art's Open Access collection (CC0 1.0).
 Downloaded from the Met Collection API (https://collectionapi.metmuseum.org).
-The files were resized to 1920 pixels wide and compressed for desktop use.
+The photos are from Unsplash (https://unsplash.com), free to use under the Unsplash License (https://unsplash.com/license).
+All files were trimmed of frame edges, resized to 1920 pixels wide and compressed for desktop use.
 
 The Rocky Mountains, Lander's Peak
   Artist: Albert Bierstadt (American)
@@ -101,3 +102,30 @@ Women Picking Olives
   Source: https://www.metmuseum.org/art/collection/search/436536
   License: Public domain / The Met Open Access (CC0 1.0)
   File: women-picking-olives.jpg
+
+A beautiful sunset over a calm lake
+  Photographer: Kristaps Ungurs (https://unsplash.com/@kristapsungurs)
+  Location: Norway
+  Source: https://unsplash.com/photos/a-beautiful-sunset-over-a-calm-lake-PS5RtVp_rVA
+  License: Unsplash License (https://unsplash.com/license)
+  File: norway-sunset.jpg
+
+Golden sunset over white sand dunes
+  Photographer: Joseph Corl (https://unsplash.com/@jcorl)
+  Location: White Sands National Park, New Mexico, USA
+  Source: https://unsplash.com/photos/golden-sunset-over-white-sand-dunes-Vnnlb1m78w4
+  License: Unsplash License (https://unsplash.com/license)
+  File: white-sands.jpg
+
+Sunset over rolling sand dunes in a desert
+  Photographer: Philipp (https://unsplash.com/@picture_scape)
+  Location: Maspalomas, Gran Canaria, Spain
+  Source: https://unsplash.com/photos/sunset-over-rolling-sand-dunes-in-a-desert-MKKs8DQpKfE
+  License: Unsplash License (https://unsplash.com/license)
+  File: dune-sunset.jpg
+
+Calm ocean meets a sandy beach under a pastel sky
+  Photographer: Karl Moore (https://unsplash.com/@karl333)
+  Source: https://unsplash.com/photos/calm-ocean-meets-a-sandy-beach-under-a-pastel-sky-9nOEKnCkosw
+  License: Unsplash License (https://unsplash.com/license)
+  File: pastel-shore.jpg

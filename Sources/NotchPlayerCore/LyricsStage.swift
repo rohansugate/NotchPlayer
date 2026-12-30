@@ -43,12 +43,15 @@ struct LyricsStageView: View {
                         flowers: look.flowers,
                         clouds: look.clouds,
                         terminalLanguage: settings.terminalLanguage,
+                        starsFont: settings.starsFont,
                         offset: settings.lyricOffset,
                         position: { player.position(at: $0) },
                         paused: !settings.stageVisible,
                         overAlbumArt: look.albumBackground != nil,
                         // The island page falls back the same way before lyrics load.
-                        placeholder: lyrics.status.isEmpty ? "Looking for lyrics…" : lyrics.status
+                        placeholder: lyrics.status.isEmpty ? "Looking for lyrics…" : lyrics.status,
+                        trackTitle: player.track?.title,
+                        trackArtist: player.track?.artist
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background { LyricsBackdrop(look: look, paused: paused) }

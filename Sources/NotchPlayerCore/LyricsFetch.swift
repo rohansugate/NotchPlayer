@@ -1,6 +1,6 @@
 import Foundation
 
-/// The one GET policy for both lyrics services: the app's agent, a timeout,
+/// The one GET policy for every lyrics service: the app's agent, a timeout,
 /// the caller's cache policy, an optional referer and the 200 check in one
 /// place.
 enum LyricsHTTP {
@@ -44,12 +44,19 @@ extension LyricsService {
         case unreachable
     }
 
-    /// NetEase's answer when LRCLIB did not have the lyrics: the words (timed,
-    /// or spread across the track), no lyrics, or no answer at all.
-    enum NetEaseResult {
+    /// A fallback service's answer when the earlier services did not have the
+    /// lyrics: the words (timed, or spread across the track), no lyrics, or
+    /// no answer at all.
+    enum FallbackResult {
         case found([LyricLine])
         case none
         case unreachable
+
+        /// Whether the service answered at all, even without lyrics.
+        var answered: Bool {
+            if case .unreachable = self { return false }
+            return true
+        }
     }
 
     /// One search hit: its words, and its running time, which tells the
@@ -100,13 +107,14 @@ extension LyricsService {
         return abs(hit - duration)
     }
 
-    /// LRCLIB first, then NetEase. `session` is the one LRCLIB's requests run
-    /// in and `fallbackSession` the one NetEase's run in, so a harness can fail
-    /// either and prove each branch.
+    /// LRCLIB first, then NetEase, then Kugou. `session` is the one LRCLIB's
+    /// requests run in, and `netEaseSession` and `kugouSession` the ones the
+    /// fallbacks run in, so a harness can fail each and prove every branch.
     nonisolated static func fetch(
         track: Track,
         session: URLSession = .shared,
-        fallbackSession: URLSession? = nil
+        netEaseSession: URLSession? = nil,
+        kugouSession: URLSession? = nil
     ) async -> FetchResult {
         guard !track.title.isEmpty, !track.artist.isEmpty else { return .notFound }
 
@@ -170,29 +178,35 @@ extension LyricsService {
 
         // LRCLIB is the better source, but a network can block it outright and
         // a few tracks are missing from it. NetEase answers with the same kind
-        // of timed LRC, so the stage still has words to follow. A service that
-        // answered once was reachable, so only total silence is "unreachable".
-        return resolve(await netEase(track: track, session: fallbackSession), lrclibFailed: !answered)
+        // of timed LRC, and Kugou answers when NetEase misses too, so the
+        // stage still has words to follow. A service that answered once was
+        // reachable, so only total silence is "unreachable".
+        let netEaseResult = await netEase(track: track, session: netEaseSession)
+        if case .found(let lines) = netEaseResult {
+            return .found(lines, .netEase)
+        }
+        let kugouResult = await kugou(track: track, session: kugouSession)
+        return resolve(netEase: netEaseResult, kugou: kugouResult, lrclibFailed: !answered)
     }
 
-    /// The answer when LRCLIB did not have the lyrics: NetEase's words, or the
-    /// truth about which service was actually unreachable.
-    nonisolated static func resolve(_ result: NetEaseResult, lrclibFailed: Bool) -> FetchResult {
-        switch result {
-        case .found(let lines):
-            return .found(lines, .netEase)
-        case .none:
-            // LRCLIB may be the blocked one, but NetEase answered without
-            // lyrics, so "no lyrics" is the truth here.
-            return .notFound
-        case .unreachable:
-            return lrclibFailed ? .unreachable : .notFound
-        }
+    /// The answer when LRCLIB did not have the lyrics: NetEase's words, then
+    /// Kugou's, or the truth about which services were actually unreachable.
+    nonisolated static func resolve(
+        netEase: FallbackResult,
+        kugou: FallbackResult,
+        lrclibFailed: Bool
+    ) -> FetchResult {
+        if case .found(let lines) = netEase { return .found(lines, .netEase) }
+        if case .found(let lines) = kugou { return .found(lines, .kugou) }
+        // LRCLIB may be the blocked one, but a fallback that answered without
+        // lyrics means "no lyrics" is the truth here.
+        let answered = netEase.answered || kugou.answered
+        return !lrclibFailed || answered ? .notFound : .unreachable
     }
 
     /// The second source: search NetEase for the track, take the closest
     /// version and read its lyrics.
-    private nonisolated static func netEase(track: Track, session: URLSession?) async -> NetEaseResult {
+    private nonisolated static func netEase(track: Track, session: URLSession?) async -> FallbackResult {
         guard let search = NetEase.searchURL(title: track.title, artist: track.artist),
               let searchData = await NetEase.get(search, session: session) else { return .unreachable }
         let songs = NetEase.songs(from: searchData)
@@ -206,6 +220,30 @@ extension LyricsService {
         guard let lyricData = await NetEase.get(lyricURL, session: session) else { return .unreachable }
         guard let lrc = NetEase.lyric(from: lyricData),
               let lines = NetEase.lines(fromLRC: lrc, duration: track.duration) else { return .none }
+        return .found(lines)
+    }
+
+    /// The last source: search Kugou for the track, take the closest version,
+    /// ask for its lyric candidates and read the words from the download.
+    private nonisolated static func kugou(track: Track, session: URLSession?) async -> FallbackResult {
+        guard let search = Kugou.searchURL(title: track.title, artist: track.artist),
+              let searchData = await Kugou.get(search, session: session) else { return .unreachable }
+        let songs = Kugou.songs(from: searchData)
+        guard let song = Kugou.best(
+            of: songs,
+            title: track.title,
+            artist: track.artist,
+            duration: track.duration
+        ) else { return .none }
+        guard let lyricSearch = Kugou.lyricSearchURL(hash: song.hash, duration: track.duration),
+              let candidateData = await Kugou.get(lyricSearch, session: session) else { return .unreachable }
+        guard let candidate = Kugou.candidate(from: candidateData),
+              let download = Kugou.downloadURL(id: candidate.id, accessKey: candidate.accessKey) else {
+            return .none
+        }
+        guard let downloadData = await Kugou.get(download, session: session) else { return .unreachable }
+        guard let lrc = Kugou.lyric(from: downloadData),
+              let lines = LyricsCatalog.lines(fromLRC: lrc, duration: track.duration) else { return .none }
         return .found(lines)
     }
 }

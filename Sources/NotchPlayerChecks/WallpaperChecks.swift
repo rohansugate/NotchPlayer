@@ -4,30 +4,63 @@ import Foundation
 import SwiftUI
 @testable import NotchPlayerCore
 
-/// The Wallpapers page: the public-domain pictures and their credits, the
-/// stored choice, the desktop layer (one click-through panel per screen) and
-/// a real Dashboard window driven by clicks on the page's own cards.
+/// The Wallpapers page: the public-domain paintings, the Unsplash photos and
+/// their credits, the stored choice, the desktop layer (one click-through
+/// panel per screen) and a real Dashboard window driven by clicks on the
+/// page's own cards.
 extension SelfTest {
     @MainActor
     static func checkWallpapers() {
         expect(
-            "wallpapers: Off and eleven public-domain pictures",
+            "wallpapers: Off, eleven paintings and four Unsplash photos",
             WallpaperChoice.allCases.map(\.title)
                 == [
                     "Off", "Lander's Peak", "Lake Louise", "River Scene",
                     "Merced River", "Landscape with Stars", "The Oxbow",
                     "Wheat Field with Cypresses", "The Harvesters",
                     "The Harvest, Pontoise", "Landscape at Sunset",
-                    "Women Picking Olives"
+                    "Women Picking Olives", "Norway Sunset", "White Sands",
+                    "Dune Sunset", "Pastel Shore"
                 ],
             "\(WallpaperChoice.allCases.map(\.title))"
         )
+        let paintings: [WallpaperChoice] = [
+            .landersPeak, .lakeLouise, .riverScene, .mercedRiver,
+            .landscapeWithStars, .theOxbow, .wheatFieldWithCypresses,
+            .theHarvesters, .theHarvestPontoise, .landscapeAtSunset,
+            .womenPickingOlives
+        ]
+        let photos: [WallpaperChoice] = [
+            .norwaySunset, .whiteSands, .duneSunset, .pastelShore
+        ]
         expect(
-            "wallpapers: every picture names its artist and museum credit",
-            WallpaperChoice.allCases.filter { $0 != .off }.allSatisfy {
+            "wallpapers: every painting names its artist and museum credit",
+            paintings.allSatisfy {
                 !($0.cardCredit ?? "").isEmpty
                     && ($0.credit ?? "").contains("The Metropolitan Museum of Art")
                     && ($0.credit ?? "").contains("CC0")
+            }
+        )
+        expect(
+            "wallpapers: every Unsplash photo names its photographer and licence",
+            photos.allSatisfy {
+                let credit = $0.credit ?? ""
+                return !($0.cardCredit ?? "").isEmpty
+                    && credit.contains("Photo by \($0.cardCredit ?? "") on Unsplash")
+                    && credit.contains("Unsplash License")
+                    && !credit.contains("The Metropolitan Museum of Art")
+            }
+        )
+        let credits = WallpaperLibrary.creditsText ?? ""
+        let creditBlocks = credits.components(separatedBy: "\n\n")
+        expect(
+            "wallpapers: the credit file names each Unsplash photographer and photo link",
+            photos.allSatisfy { choice in
+                guard let file = choice.file, let photographer = choice.cardCredit else { return false }
+                let block = creditBlocks.first { $0.contains("File: \(file)") } ?? ""
+                return block.contains("Photographer: \(photographer)")
+                    && block.contains("Source: https://unsplash.com/photos/")
+                    && block.contains("License: Unsplash License")
             }
         )
         expect(
@@ -63,7 +96,7 @@ extension SelfTest {
             let high = image.representations.map(\.pixelsHigh).max() ?? 0
             expect(
                 "wallpapers: \(choice.title) loads at desktop size",
-                wide >= 2400 && high >= 1500,
+                wide >= 1900 && high >= 1100,
                 "\(wide)x\(high)"
             )
             expect(

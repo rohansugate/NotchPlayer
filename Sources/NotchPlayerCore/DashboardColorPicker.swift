@@ -108,6 +108,38 @@ struct LyricAccentPicker: View {
     }
 }
 
+/// The Stars style's font row. Rounded is the system rounded face, Serif is
+/// New York, and Playfair is the bundled display serif.
+struct StarsFontPicker: View {
+    @Binding var selection: StarsFont
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("Font")
+                    .font(AppTypography.interface(13))
+                Spacer(minLength: 8)
+                Text(selection.title)
+                    .font(AppTypography.interface(11))
+                    .foregroundStyle(.secondary)
+            }
+
+            InterfaceSegmentedPicker(
+                options: StarsFont.allCases,
+                selection: $selection,
+                title: { $0.title }
+            )
+
+            Text("Rounded is the system rounded face, Serif is New York, and Playfair is the bundled display serif.")
+                .font(AppTypography.interface(11))
+                .foregroundStyle(Color.primary.opacity(0.68))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Font")
+    }
+}
+
 /// The Terminal style's coding language. The sung words are the same for
 /// every choice; the call around them and the syntax colours change, so the
 /// screen reads as code in the picked language.

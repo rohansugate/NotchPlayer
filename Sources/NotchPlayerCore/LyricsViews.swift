@@ -13,16 +13,20 @@ enum LyricsRenderer {
         style: LyricsStyle,
         theme: LyricsTheme,
         language: TerminalLanguage = .python,
+        starsFont: StarsFont = .rounded,
         colors: AlbumPalette.AlbumColors,
         flowers: FlowersPalette?,
         clouds: CloudsSky? = nil,
         overAlbumArt: Bool = false,
-        placeholder: String
+        placeholder: String,
+        trackTitle: String? = nil,
+        trackArtist: String? = nil
     ) {
         let palette = flowers ?? FlowersPalette.themeDefault(theme)
         let arcade = style == .arcade
         let terminal = style == .terminal
         let newspaper = style == .newspaper
+        let native = style == .native
         let ink: Color
         if arcade {
             ink = .white
@@ -30,6 +34,8 @@ enum LyricsRenderer {
             ink = TerminalPalette.text
         } else if newspaper {
             ink = NewspaperPalette.ink
+        } else if native {
+            ink = NativePalette.ink
         } else {
             ink = flowers?.ink ?? clouds?.ink ?? theme.foreground
         }
@@ -43,6 +49,8 @@ enum LyricsRenderer {
                 placeholderInk = TerminalPalette.text.opacity(0.55)
             } else if newspaper {
                 placeholderInk = NewspaperPalette.ink.opacity(0.55)
+            } else if native {
+                placeholderInk = NativePalette.ink.opacity(0.55)
             } else if clouds != nil {
                 placeholderInk = .white.opacity(0.95)
             } else {
@@ -84,6 +92,12 @@ enum LyricsRenderer {
                 frame, size: size, drawsPage: !overAlbumArt,
                 in: &context
             )
+        case .native:
+            drawNative(
+                frame, lines: lines, size: size, accent: colors.accent,
+                trackTitle: trackTitle, trackArtist: trackArtist,
+                in: &context
+            )
         case .clouds:
             drawClouds(
                 frame, accent: colors.accent,
@@ -101,6 +115,7 @@ enum LyricsRenderer {
             drawStars(
                 frame, line: line, ink: ink,
                 accent: colors.accent,
+                font: starsFont,
                 size: size, in: &context
             )
         case .beacon:
@@ -583,11 +598,28 @@ enum LyricsRenderer {
         static let starBox: CGFloat = 1.7
     }
 
+    /// The face for one Stars label under the picked font choice.
+    private static func starLabelFont(
+        _ choice: StarsFont,
+        size: CGFloat,
+        active: Bool
+    ) -> Font {
+        switch choice {
+        case .rounded:
+            return .system(size: size, weight: active ? .bold : .medium, design: .rounded)
+        case .serif:
+            return .system(size: size, weight: active ? .bold : .medium, design: .serif)
+        case .playfair:
+            return AppTypography.starsPlayfair(size, bold: active)
+        }
+    }
+
     private static func drawStars(
         _ frame: LyricFrame,
         line: LyricLine,
         ink: Color,
         accent: Color,
+        font: StarsFont,
         size: CGSize,
         in context: inout GraphicsContext
     ) {
@@ -618,17 +650,19 @@ enum LyricsRenderer {
 
                 // The links come first, so every star sits on top of the sky. Both
         // ends have to be in the sky, which keeps the web growing with the
-        // line rather than showing words that have not been sung.
+        // line rather than showing words that have not been sung. The links
+        // take the accent tint, like the sung star, with a brighter base so
+        // the web reads on a dark sky before any word lights it.
         for (from, to) in starEdges(count: frame.words.count) where to < revealed {
             let adjacent = to - from == 1
             var path = Path()
             path.move(to: points[from])
             path.addLine(to: points[to])
             let strength = adjacent ? 1.0 : 0.7
-            let touched = from == active || to == active ? 0.08 : 0
+            let touched = from == active || to == active ? 0.12 : 0
             context.stroke(
                 path,
-                with: .color(ink.opacity((0.16 + 0.34 * lit(to) + touched) * strength)),
+                with: .color(accent.opacity((0.34 + 0.36 * lit(to) + touched) * strength)),
                 lineWidth: compact ? 0.7 : 1.1
             )
         }
@@ -638,10 +672,10 @@ enum LyricsRenderer {
         let labels = frame.words.prefix(revealed).enumerated().map { index, word in
             context.resolve(
                 Text(word)
-                    .font(.system(
+                    .font(starLabelFont(
+                        font,
                         size: index == active ? activeSize : labelSize,
-                        weight: index == active ? .bold : .medium,
-                        design: .rounded
+                        active: index == active
                     ))
                     .foregroundStyle(
                         index == active
@@ -1193,6 +1227,9 @@ struct LyricsLook {
     /// True when Newspaper Match Cut is selected. It paints its own newsprint
     /// page, so the black and white lyric themes never show through.
     let newspaper: Bool
+    /// True when Native Apps is selected. It paints its own dark board with
+    /// chat bubbles and a now playing card, so the lyric themes never show.
+    let native: Bool
     /// The desktop album-art background, when one is picked. It fills the
     /// desktop behind the words of every lyric style.
     let albumBackground: AlbumBackground?
@@ -1243,6 +1280,7 @@ struct LyricsLook {
         let isArcade = style == .arcade
         let isTerminal = style == .terminal
         let isNewspaper = style == .newspaper
+        let isNative = style == .native
         let colors = AlbumPalette.AlbumColors(
             accent: accent.resolved(
                 style: style,
@@ -1262,6 +1300,7 @@ struct LyricsLook {
         self.arcade = isArcade
         self.terminal = isTerminal
         self.newspaper = isNewspaper
+        self.native = isNative
         self.albumBackground = albumBackground
         self.albumBlur = albumBlur.isFinite ? min(max(albumBlur, 0), 100) : 50
         self.artwork = track?.artwork
@@ -1274,7 +1313,9 @@ struct LyricsLook {
                     ? TerminalPalette.background
                     : isNewspaper
                         ? NewspaperPalette.paper
-                        : sky?.zenith ?? flowers?.background ?? stageTheme.background
+                        : isNative
+                            ? NativePalette.background
+                            : sky?.zenith ?? flowers?.background ?? stageTheme.background
         ink = onAlbumArt
             ? Color.white
             : isArcade
@@ -1283,7 +1324,9 @@ struct LyricsLook {
                     ? TerminalPalette.text
                     : isNewspaper
                         ? NewspaperPalette.ink
-                        : sky?.ink ?? flowers?.ink ?? stageTheme.foreground
+                        : isNative
+                            ? NativePalette.ink
+                            : sky?.ink ?? flowers?.ink ?? stageTheme.foreground
     }
 }
 
@@ -1300,6 +1343,8 @@ struct LyricsCanvas: View {
     /// The code language the Terminal style types in; every other style
     /// ignores it.
     var terminalLanguage: TerminalLanguage = .python
+    /// The face the Stars labels take; every other style ignores it.
+    var starsFont: StarsFont = .rounded
     /// The listener's shift on the lyric clock, applied here so every surface
     /// that draws a line — the island's page, the desktop stage and the
     /// settings preview — follows the same clock.
@@ -1310,6 +1355,9 @@ struct LyricsCanvas: View {
     /// its dark screen and Newspaper Match Cut skips its page so the art shows.
     var overAlbumArt = false
     var placeholder = "No lyrics"
+    /// The song the Native Apps card names; the other styles ignore them.
+    var trackTitle: String? = nil
+    var trackArtist: String? = nil
     var interval: Double = 1.0 / 30.0
 
     var body: some View {
@@ -1328,11 +1376,14 @@ struct LyricsCanvas: View {
                     style: style,
                     theme: theme,
                     language: terminalLanguage,
+                    starsFont: starsFont,
                     colors: colors,
                     flowers: flowers,
                     clouds: clouds,
                     overAlbumArt: overAlbumArt,
-                    placeholder: placeholder
+                    placeholder: placeholder,
+                    trackTitle: trackTitle,
+                    trackArtist: trackArtist
                 )
             }
         }
@@ -1363,6 +1414,8 @@ struct LyricsBackdrop: View {
             Rectangle().fill(TerminalPalette.background)
         } else if look.newspaper {
             NewspaperBackdrop()
+        } else if look.native {
+            Rectangle().fill(NativePalette.background)
         } else {
             Rectangle().fill(look.backdrop)
         }
@@ -1654,6 +1707,7 @@ struct LyricsPreview: View {
             flowers: look.flowers,
             clouds: look.clouds,
             terminalLanguage: settings.terminalLanguage,
+            starsFont: settings.starsFont,
             offset: settings.lyricOffset,
             position: live
                 ? { player.position(at: $0) }
@@ -1664,6 +1718,8 @@ struct LyricsPreview: View {
                             .truncatingRemainder(dividingBy: DemoLyrics.duration)
                 },
             paused: paused,
+            trackTitle: player.track?.title,
+            trackArtist: player.track?.artist,
             interval: 1.0 / 24.0
         )
         .background { LyricsBackdrop(look: look, paused: paused) }

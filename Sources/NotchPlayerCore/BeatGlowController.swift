@@ -9,6 +9,10 @@ import SwiftUI
 @MainActor
 final class BeatGlowController: ObservableObject {
     @Published private(set) var status: BeatListener.Status = .off
+    /// The light's colour for the current song: the album's main colour, or
+    /// the hot pink when there is no artwork. The Dashboard's cards read the
+    /// same value, so a preview cannot show a different colour from the screen.
+    @Published private(set) var tint: Color
 
     let signal: BeatSignal
 
@@ -22,7 +26,16 @@ final class BeatGlowController: ObservableObject {
     init(settings: AppSettings, player: NowPlayingService) {
         self.settings = settings
         self.player = player
+        tint = BeatGlowLook.tint(for: player.track)
         signal = BeatSignal()
+
+        // A new song brings a new cover colour to the light.
+        player.$track
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] track in
+                self?.applyTint(for: track)
+            }
+            .store(in: &cancellables)
 
         settings.$beatGlowEnabled
             .removeDuplicates()
@@ -109,6 +122,16 @@ final class BeatGlowController: ObservableObject {
         }
     }
 
+    /// The panels carry their colour in a fixed view, so a new song rebuilds
+    /// them at the new tint while the light is on.
+    private func applyTint(for track: Track?) {
+        let tint = BeatGlowLook.tint(for: track)
+        guard tint != self.tint else { return }
+        self.tint = tint
+        guard settings.beatGlowEnabled else { return }
+        rebuildWindows()
+    }
+
     private func makePanel(for screen: NSScreen) -> NSPanel {
         let panel = NSPanel(
             contentRect: screen.visibleFrame,
@@ -133,7 +156,8 @@ final class BeatGlowController: ObservableObject {
         let hosting = NSHostingView(
             rootView: BeatGlowView(
                 style: settings.beatGlowStyle,
-                signal: signal
+                signal: signal,
+                color: tint
             )
         )
         hosting.frame = panel.contentLayoutRect

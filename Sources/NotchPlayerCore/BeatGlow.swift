@@ -9,12 +9,35 @@ import SwiftUI
 /// the screen does not draw.
 enum BeatGlowLook {
     /// The colour of the light: a hot pink that reads on both a dark desktop
-    /// and the light Dashboard.
+    /// and the light Dashboard. It is also the fallback when the current song
+    /// has no cover to take a colour from.
     static let color = Color(red: 1.00, green: 0.16, blue: 0.44)
-    static let hot = Color(red: 1.00, green: 0.76, blue: 0.87)
     /// The minimum glow with no music: the effect is visible the moment it is
     /// switched on.
     static let resting = 0.16
+
+    /// The light's colour for the current song: the album's main colour held
+    /// bright for a dark desktop, or the hot pink when there is no artwork.
+    @MainActor
+    static func tint(for track: Track?) -> Color {
+        guard let track, track.artwork != nil else { return color }
+        return AlbumPalette.colors(for: track, theme: .black).accent
+    }
+
+    /// The lighter core of the glow: the tint mixed toward white.
+    static func hot(for color: Color) -> Color {
+        guard let rgb = NSColor(color).usingColorSpace(.sRGB) else {
+            return Color(red: 1.00, green: 0.76, blue: 0.87)
+        }
+        func lift(_ channel: CGFloat) -> Double {
+            Double(channel + (1 - channel) * 0.72)
+        }
+        return Color(
+            red: lift(rgb.redComponent),
+            green: lift(rgb.greenComponent),
+            blue: lift(rgb.blueComponent)
+        )
+    }
 
     /// The previews flash in time with each other so the picker reads as one
     /// row, not four separate animations.
@@ -27,6 +50,7 @@ enum BeatGlowLook {
         _ style: BeatGlowStyle,
         level: Double,
         notch: Bool,
+        color: Color = BeatGlowLook.color,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -34,15 +58,16 @@ enum BeatGlowLook {
         context.blendMode = .plusLighter
         let level = min(max(level, 0), 1)
         let radius = min(26, min(size.width, size.height) * 0.09)
+        let hot = hot(for: color)
         switch style {
         case .rim:
-            drawRim(level, notch: notch, radius: radius, in: &context, size: size)
+            drawRim(level, notch: notch, radius: radius, color: color, hot: hot, in: &context, size: size)
         case .edges:
-            drawEdges(level, radius: radius, in: &context, size: size)
+            drawEdges(level, radius: radius, color: color, hot: hot, in: &context, size: size)
         case .corners:
-            drawCorners(level, radius: radius, in: &context, size: size)
+            drawCorners(level, radius: radius, color: color, hot: hot, in: &context, size: size)
         case .sides:
-            drawSides(level, radius: radius, in: &context, size: size)
+            drawSides(level, radius: radius, color: color, hot: hot, in: &context, size: size)
         }
     }
 
@@ -52,6 +77,8 @@ enum BeatGlowLook {
         _ level: Double,
         notch: Bool,
         radius: CGFloat,
+        color: Color,
+        hot: Color,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -137,6 +164,8 @@ enum BeatGlowLook {
     private static func drawEdges(
         _ level: Double,
         radius: CGFloat,
+        color: Color,
+        hot: Color,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -169,6 +198,8 @@ enum BeatGlowLook {
     private static func drawCorners(
         _ level: Double,
         radius: CGFloat,
+        color: Color,
+        hot: Color,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -211,6 +242,8 @@ enum BeatGlowLook {
     private static func drawSides(
         _ level: Double,
         radius: CGFloat,
+        color: Color,
+        hot: Color,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -267,12 +300,14 @@ enum BeatGlowLook {
 struct BeatGlowView: View {
     let style: BeatGlowStyle
     let signal: BeatSignal
+    /// The album tint of the current song, or the hot pink fallback.
+    var color: Color = BeatGlowLook.color
     var paused: Bool = false
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 60, paused: paused)) { context in
             let frame = signal.sample(at: context.date.timeIntervalSinceReferenceDate)
-            BeatGlowPicture(style: style, level: frame.level)
+            BeatGlowPicture(style: style, level: frame.level, color: color)
         }
         .allowsHitTesting(false)
         .ignoresSafeArea()
@@ -284,6 +319,7 @@ struct BeatGlowPicture: View {
     let style: BeatGlowStyle
     let level: Double
     var notch: Bool = false
+    var color: Color = BeatGlowLook.color
 
     var body: some View {
         Canvas { context, size in
@@ -291,6 +327,7 @@ struct BeatGlowPicture: View {
                 style,
                 level: level,
                 notch: notch,
+                color: color,
                 in: &context,
                 size: size
             )

@@ -309,6 +309,12 @@
       tip: 'The page behind the clipping changes with every line. The sung word is marked in yellow.',
       bg: [], accent: false, ticker: true,
     },
+    native: {
+      name: 'Native Apps',
+      desc: 'The lines stack as native chat bubbles and a note, and the line being sung sits in a now playing card tinted from the album.',
+      tip: 'Each line becomes a message on its own side; every fourth one is a note. The sung line is the now playing card.',
+      bg: [], accent: false, ticker: true, extra: 'native',
+    },
   };
 
   const TERMINAL_LANGS = {
@@ -439,7 +445,7 @@
   };
 
   const effectiveTheme = (styleKey, bg) => {
-    if (styleKey === 'flowers' || styleKey === 'arcade' || styleKey === 'terminal' || styleKey === 'newspaper') return 'black';
+    if (styleKey === 'flowers' || styleKey === 'arcade' || styleKey === 'terminal' || styleKey === 'newspaper' || styleKey === 'native') return 'black';
     if (styleKey === 'clouds') return ['black', 'white', 'sky'].includes(bg) ? bg : 'sky';
     return bg === 'white' ? 'white' : 'black';
   };
@@ -576,6 +582,9 @@
     }
     if (style.extra === 'terminal') {
       return '<span class="control-label">Background</span><span class="fixed-tag"><i style="--sw:#0b0e13;color:#7cc2ff">&gt;_</i>Dark screen · fixed</span>';
+    }
+    if (style.extra === 'native') {
+      return '<span class="control-label">Background</span><span class="fixed-tag"><i style="--sw:#08080a"></i>Chat board · fixed</span>';
     }
     return '';
   };

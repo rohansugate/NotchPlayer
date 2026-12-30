@@ -1,22 +1,22 @@
 import SwiftUI
 
-/// The Wallpapers page: Off and eleven public-domain paintings, plus a choice
-/// for the current album, vinyl record or CD over the wallpaper. Picking one
-/// changes the desktop behind the Dashboard at once.
+/// The Wallpapers page: Off, eleven public-domain paintings and four Unsplash
+/// photos, plus a choice for the current album, vinyl record or CD over the
+/// wallpaper. Picking one changes the desktop behind the Dashboard at once.
 struct WallpapersPane: View {
     @ObservedObject var settings: AppSettings
     let wallpaper: WallpaperController
 
     private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 10, alignment: .top),
+        repeating: GridItem(.flexible(), spacing: 8, alignment: .top),
         count: 4
     )
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PaneTitle(title: "Wallpapers", subtitle: "A painting behind your desktop")
+        VStack(alignment: .leading, spacing: 12) {
+            PaneTitle(title: "Wallpapers", subtitle: "A painting or photo behind your desktop")
 
-            LazyVGrid(columns: columns, spacing: 10) {
+            LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(WallpaperChoice.allCases) { choice in
                     WallpaperCard(
                         choice: choice,
@@ -56,10 +56,10 @@ private struct WallpaperCard: View {
     var body: some View {
         Button(action: action) {
             SelectableCard(selected: selected) {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
                     preview
                         .frame(maxWidth: .infinity)
-                        .frame(height: 78)
+                        .frame(height: 46)
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 
                     // Two lines keep the long titles whole and every card the

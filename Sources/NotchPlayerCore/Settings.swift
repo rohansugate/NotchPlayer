@@ -120,7 +120,7 @@ enum BeatGlowStyle: String, CaseIterable, Identifiable {
 
 enum LyricsStyle: String, CaseIterable, Identifiable {
     case lines, bigWords, lens, crawl, stars, beacon, collage, flowers, neonTitle, clouds, arcade
-    case terminal, newspaper
+    case terminal, newspaper, native
 
     var id: String { rawValue }
 
@@ -139,6 +139,7 @@ enum LyricsStyle: String, CaseIterable, Identifiable {
         case .arcade: return "Arcade"
         case .terminal: return "Terminal"
         case .newspaper: return "Newspaper Match Cut"
+        case .native: return "Native Apps"
         }
     }
 
@@ -157,6 +158,7 @@ enum LyricsStyle: String, CaseIterable, Identifiable {
         case .arcade: return "Pixel letters on a neon arcade screen."
         case .terminal: return "The line typed out as code."
         case .newspaper: return "The line cut into headlines on fresh newspaper pages."
+        case .native: return "The line as chat bubbles, a note, and a now playing card."
         }
     }
 
@@ -175,6 +177,7 @@ enum LyricsStyle: String, CaseIterable, Identifiable {
         case .arcade: return "gamecontroller"
         case .terminal: return "terminal"
         case .newspaper: return "newspaper"
+        case .native: return "bubble.left.and.bubble.right"
         }
     }
 
@@ -184,7 +187,7 @@ enum LyricsStyle: String, CaseIterable, Identifiable {
     var usesWordColor: Bool {
         switch self {
         case .lines, .stars, .beacon, .neonTitle, .clouds, .arcade: return true
-        case .bigWords, .lens, .crawl, .collage, .flowers, .terminal, .newspaper: return false
+        case .bigWords, .lens, .crawl, .collage, .flowers, .terminal, .newspaper, .native: return false
         }
     }
 
@@ -347,6 +350,10 @@ enum LyricAccent: String, CaseIterable, Identifiable {
         album: Color,
         sky: CloudsSky? = nil
     ) -> Color {
+        // Native Apps tints its now playing card from the album whatever
+        // word colour was picked for the other styles, so the card always
+        // matches the song.
+        if style == .native { return album }
         if style.usesSky && self == .theme, let sky {
             return sky.accent
         }
@@ -406,6 +413,23 @@ enum LyricAccent: String, CaseIterable, Identifiable {
             return theme == .black
                 ? Color(red: 1.00, green: 0.55, blue: 0.76)
                 : Color(red: 0.72, green: 0.08, blue: 0.34)
+        }
+    }
+}
+
+/// The face the Stars labels take. Rounded is the system rounded face the
+/// style began with, Serif is New York, and Playfair is the bundled display
+/// serif that also dresses the lyric garden.
+enum StarsFont: String, CaseIterable, Identifiable {
+    case rounded, serif, playfair
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .rounded: return "Rounded"
+        case .serif: return "Serif"
+        case .playfair: return "Playfair"
         }
     }
 }
@@ -572,6 +596,7 @@ final class AppSettings: ObservableObject {
         static let desktopSpace = "np.lyricsDesktopSpace"
         static let style = "np.lyricsStyle"
         static let lyricAccent = "np.lyricAccent"
+        static let starsFont = "np.starsFont"
         static let theme = "np.lyricsTheme"
         static let albumBackground = "np.albumBackground"
         static let albumBlur = "np.albumBlur"
@@ -622,6 +647,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(lyricAccent.rawValue, forKey: Key.lyricAccent) }
     }
 
+    @Published var starsFont: StarsFont {
+        didSet { defaults.set(starsFont.rawValue, forKey: Key.starsFont) }
+    }
+
     @Published var lyricsTheme: LyricsTheme {
         didSet { defaults.set(lyricsTheme.rawValue, forKey: Key.theme) }
     }
@@ -642,7 +671,7 @@ final class AppSettings: ObservableObject {
     /// The album background that draws, or nil when the choice is Off.
     var albumBackground: AlbumBackground? { albumArtMode.album }
 
-    /// The desktop wallpaper layer: Off, or one of the bundled paintings.
+    /// The desktop wallpaper layer: Off, or one of the bundled pictures.
     @Published var wallpaper: WallpaperChoice {
         didSet { defaults.set(wallpaper.rawValue, forKey: Key.wallpaper) }
     }
@@ -913,6 +942,7 @@ final class AppSettings: ObservableObject {
         pinnedSpace = UInt64(defaults.string(forKey: Key.desktopSpace) ?? "") ?? 0
         lyricsStyle = LyricsStyle(rawValue: defaults.string(forKey: Key.style) ?? "") ?? .lines
         lyricAccent = LyricAccent(rawValue: defaults.string(forKey: Key.lyricAccent) ?? "") ?? .theme
+        starsFont = StarsFont(rawValue: defaults.string(forKey: Key.starsFont) ?? "") ?? .rounded
         let theme = LyricsTheme(rawValue: defaults.string(forKey: Key.theme) ?? "") ?? .black
         lyricsTheme = theme
         albumArtMode = AlbumArtMode(

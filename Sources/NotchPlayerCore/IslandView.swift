@@ -109,6 +109,7 @@ struct IslandView: View {
                             flowers: look.flowers,
                             clouds: look.clouds,
                             terminalLanguage: settings.terminalLanguage,
+                            starsFont: settings.starsFont,
                             source: lyrics.source,
                             offset: settings.lyricOffset,
                             position: { player.position(at: $0) },

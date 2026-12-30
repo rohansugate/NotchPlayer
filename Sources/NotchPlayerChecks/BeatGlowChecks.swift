@@ -15,6 +15,7 @@ extension SelfTest {
         checkBeatGlowStyles()
         checkBeatGlowSignal()
         checkBeatGlowPixels()
+        checkBeatGlowAlbumTint()
         checkBeatGlowPage()
     }
 
@@ -339,6 +340,78 @@ extension SelfTest {
             "beat glow: the sides leave the top and middle quiet",
             top < 0.14 && light(sides, 110, 70) < 0.14,
             "top \(top)"
+        )
+    }
+
+    // MARK: - Album tint
+
+    /// The edge light follows the current cover: a blue sleeve paints blue
+    /// light, and the hot pink stays the fallback when there is no artwork.
+    @MainActor
+    private static func checkBeatGlowAlbumTint() {
+        func cover(_ color: NSColor) -> NSImage {
+            NSImage(size: NSSize(width: 200, height: 200), flipped: false) { rect in
+                color.setFill()
+                rect.fill()
+                return true
+            }
+        }
+        func components(_ color: Color) -> (red: CGFloat, green: CGFloat, blue: CGFloat)? {
+            guard let rgb = NSColor(color).usingColorSpace(.sRGB) else { return nil }
+            return (rgb.redComponent, rgb.greenComponent, rgb.blueComponent)
+        }
+
+        let pink = BeatGlowLook.color
+        expect(
+            "beat glow: with no track the light stays hot pink",
+            BeatGlowLook.tint(for: nil) == pink
+        )
+        let bare = Track(
+            source: .music, title: "No Cover", artist: "", album: "",
+            duration: 100, position: 0, isPlaying: true, artwork: nil, filePath: nil
+        )
+        expect(
+            "beat glow: a track without artwork stays hot pink",
+            BeatGlowLook.tint(for: bare) == pink
+        )
+
+        let blue = Track(
+            source: .music, title: "Blue Cover", artist: "", album: "",
+            duration: 100, position: 0, isPlaying: true,
+            artwork: cover(NSColor(srgbRed: 0.08, green: 0.20, blue: 0.90, alpha: 1)),
+            filePath: nil
+        )
+        let tint = BeatGlowLook.tint(for: blue)
+        guard let tintRGB = components(tint), let pinkRGB = components(pink) else {
+            fail("beat glow: the album tint did not resolve to a colour")
+            return
+        }
+        expect(
+            "beat glow: a blue cover tints the light blue",
+            tintRGB.blue > tintRGB.red + 0.15,
+            "tint \(tintRGB)"
+        )
+        expect(
+            "beat glow: the album tint replaces the hot pink",
+            abs(tintRGB.red - pinkRGB.red) > 0.1 || abs(tintRGB.blue - pinkRGB.blue) > 0.1,
+            "tint \(tintRGB), pink \(pinkRGB)"
+        )
+
+        // The drawn glow has to use the tint, not only report it.
+        let size = CGSize(width: 220, height: 140)
+        guard let bitmap = renderBitmap(
+            BeatGlowPicture(style: .rim, level: 0.95, color: tint)
+                .frame(width: size.width, height: size.height)
+                .background(Color.black),
+            scale: 1
+        ), let pixel = bitmap.colorAt(x: 60, y: 5)?.usingColorSpace(.sRGB) else {
+            fail("beat glow: the tinted rim preview does not render")
+            return
+        }
+        expect(
+            "beat glow: the drawn rim carries the album colour",
+            pixel.blueComponent > pixel.redComponent + 0.1,
+            "red \(pixel.redComponent), green \(pixel.greenComponent), blue \(pixel.blueComponent)"
         )
     }
 

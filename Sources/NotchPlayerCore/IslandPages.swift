@@ -49,6 +49,8 @@ struct IslandLyricsPage: View {
     /// The code language the Terminal style types in; the other styles
     /// ignore it.
     var terminalLanguage: TerminalLanguage = .python
+    /// The face the Stars labels take; the other styles ignore it.
+    var starsFont: StarsFont = .rounded
     let source: LyricsSource?
     /// The listener's shift on the lyric clock, so the island's page follows
     /// the same clock as the stage and the preview.
@@ -63,6 +65,7 @@ struct IslandLyricsPage: View {
     private var isArcade: Bool { style == .arcade }
     private var isTerminal: Bool { style == .terminal }
     private var isNewspaper: Bool { style == .newspaper }
+    private var isNative: Bool { style == .native }
 
     private var flowersPalette: FlowersPalette? {
         style == .flowers ? flowers ?? FlowersPalette.themeDefault(theme) : nil
@@ -72,12 +75,14 @@ struct IslandLyricsPage: View {
         if isArcade { return .white }
         if isTerminal { return TerminalPalette.text }
         if isNewspaper { return NewspaperPalette.ink }
+        if isNative { return NativePalette.ink }
         return clouds?.ink ?? flowersPalette?.ink ?? theme.foreground
     }
     private var backdrop: Color {
         if isArcade { return ArcadePalette.base }
         if isTerminal { return TerminalPalette.background }
         if isNewspaper { return NewspaperPalette.paper }
+        if isNative { return NativePalette.background }
         return flowersPalette?.background ?? theme.background
     }
 
@@ -97,6 +102,8 @@ struct IslandLyricsPage: View {
                 ArcadeScreen()
             } else if isNewspaper {
                 NewspaperBackdrop()
+            } else if isNative {
+                Rectangle().fill(NativePalette.background)
             } else {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(backdropStyle)
@@ -111,11 +118,14 @@ struct IslandLyricsPage: View {
                     flowers: flowersPalette,
                     clouds: clouds,
                     terminalLanguage: terminalLanguage,
+                    starsFont: starsFont,
                     offset: offset,
                     position: position,
+                    trackTitle: track?.title,
+                    trackArtist: track?.artist,
                     interval: interval
                 )
-                .padding(.top, isArcade || isTerminal || isNewspaper ? 0 : 10)
+                .padding(.top, isArcade || isTerminal || isNewspaper || isNative ? 0 : 10)
             } else {
                 messageView
             }

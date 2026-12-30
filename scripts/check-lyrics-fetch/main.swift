@@ -60,6 +60,21 @@ final class EmptySearchProtocol: URLProtocol {
     override func stopLoading() {}
 }
 
+/// Answers an empty Kugou search: the service has no entry for the track.
+final class EmptyKugouSearchProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(#"{"data":{"info":[]}}"#.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
 /// Answers 200 with a body: a reachable service with an answer.
 final class AnsweredProtocol: URLProtocol {
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -255,29 +270,65 @@ MainActor.assumeIsolated {
             expect("the search takes the cut that fits", false, "got unreachable")
         }
 
-        // LRCLIB blocked and NetEase answered with no lyrics.
-        let noMatch = session([EmptySearchProtocol.self])
-        if case .notFound = await LyricsService.fetch(track: track, session: blockedLRCLIB, fallbackSession: noMatch) {
-            expect("an empty NetEase answer reports no lyrics", true)
-        } else {
-            expect("an empty NetEase answer reports no lyrics", false)
+        // LRCLIB blocked, NetEase answered with no lyrics, Kugou live: the
+        // last fallback brings its own timed words.
+        let noNetEase = session([EmptySearchProtocol.self])
+        let noKugou = session([EmptyKugouSearchProtocol.self])
+        switch await LyricsService.fetch(
+            track: track,
+            session: blockedLRCLIB,
+            netEaseSession: noNetEase
+        ) {
+        case .found(let lines, let source):
+            expect("empty NetEase falls back to Kugou", source == .kugou, "source \(source.rawValue)")
+            expect(
+                "the Kugou fallback brings timed lyrics",
+                lines.count > 10 && lines.first.map { $0.start < 1 } ?? false,
+                "\(lines.count) lines"
+            )
+        case .notFound:
+            expect("empty NetEase falls back to Kugou", false, "got notFound")
+        case .unreachable:
+            expect("empty NetEase falls back to Kugou", false, "got unreachable")
         }
 
-        // One answered lookup means LRCLIB was reachable, so a NetEase miss is
-        // no lyrics, not "couldn't reach".
+        // No fallback has the words: the lookup reports no lyrics.
+        if case .notFound = await LyricsService.fetch(
+            track: track,
+            session: blockedLRCLIB,
+            netEaseSession: noNetEase,
+            kugouSession: noKugou
+        ) {
+            expect("no lyrics from either fallback reports no lyrics", true)
+        } else {
+            expect("no lyrics from either fallback reports no lyrics", false)
+        }
+
+        // One answered lookup means LRCLIB was reachable, so misses are no
+        // lyrics, not "couldn't reach".
         let answeredLRCLIB = session([EmptyGetProtocol.self, BlockedSearchProtocol.self])
-        if case .notFound = await LyricsService.fetch(track: track, session: answeredLRCLIB, fallbackSession: noMatch) {
+        if case .notFound = await LyricsService.fetch(
+            track: track,
+            session: answeredLRCLIB,
+            netEaseSession: noNetEase,
+            kugouSession: noKugou
+        ) {
             expect("an answered LRCLIB still reports no lyrics", true)
         } else {
             expect("an answered LRCLIB still reports no lyrics", false)
         }
 
-        // Both sources down.
+        // Every source down.
         let down = session([BlockedProtocol.self])
-        if case .unreachable = await LyricsService.fetch(track: track, session: blockedLRCLIB, fallbackSession: down) {
-            expect("both sources down report unreachable", true)
+        if case .unreachable = await LyricsService.fetch(
+            track: track,
+            session: blockedLRCLIB,
+            netEaseSession: down,
+            kugouSession: down
+        ) {
+            expect("all sources down report unreachable", true)
         } else {
-            expect("both sources down report unreachable", false)
+            expect("all sources down report unreachable", false)
         }
 
         done = true

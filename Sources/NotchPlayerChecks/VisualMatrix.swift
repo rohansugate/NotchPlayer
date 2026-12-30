@@ -14,7 +14,8 @@ extension SelfTest {
     /// canvas and keep the same shape as its baseline. The baseline is a coarse
     /// 16×10 ink fingerprint rather than a full screenshot: it is small enough
     /// to keep in source and still notices text moving, crowding, disappearing
-    /// or being pushed off the canvas.
+    /// or being pushed off the canvas. Stars runs once per font choice, so
+    /// Rounded, Serif and Playfair each hold their own bounds and baseline.
     ///
     /// `NP_VISUAL_MATRIX_FILTER` narrows the run to matching keys while
     /// debugging a single style or surface. Failures write their render to
@@ -26,22 +27,7 @@ extension SelfTest {
         let filter = ProcessInfo.processInfo.environment["NP_VISUAL_MATRIX_FILTER"]
         var missing = 0
         var matched = 0
-        let allKeys = Set(
-            LyricsStyle.allCases.flatMap { style in
-                VisualMatrixSurface.allCases.flatMap { surface in
-                    LyricsTheme.allCases.flatMap { theme in
-                        VisualMatrixContent.allCases.map { content in
-                            VisualMatrixCase(
-                                style: style,
-                                surface: surface,
-                                theme: theme,
-                                content: content
-                            ).key
-                        }
-                    }
-                }
-            }
-        )
+        let allKeys = Set(visualMatrixCases().map(\.key))
 
         // The two timing cases have to sit on opposite sides of the same line
         // change, or the axis is not testing what its names claim.
@@ -59,7 +45,9 @@ extension SelfTest {
             "edge line \(edgeFrame.index), transition line \(transitionFrame.index)"
         )
 
-        for style in LyricsStyle.allCases {
+        for (style, font) in LyricsStyle.allCases.flatMap({ style in
+            visualMatrixFonts(for: style).map { (style, $0) }
+        }) {
             for surface in VisualMatrixSurface.allCases {
                 for theme in LyricsTheme.allCases {
                     for content in VisualMatrixContent.allCases {
@@ -67,7 +55,8 @@ extension SelfTest {
                             style: style,
                             surface: surface,
                             theme: theme,
-                            content: content
+                            content: content,
+                            starsFont: font
                         )
                         if let filter, !test.key.contains(filter) { continue }
                         matched += 1
@@ -208,24 +197,28 @@ extension SelfTest {
             )
 
             let identicalBoundaries: [String] = LyricsStyle.allCases.flatMap { style in
-                VisualMatrixSurface.allCases.flatMap { surface -> [String] in
-                    LyricsTheme.allCases.compactMap { theme -> String? in
-                        let edge = VisualMatrixCase(
-                            style: style,
-                            surface: surface,
-                            theme: theme,
-                            content: .edge
-                        ).key
-                        let transition = VisualMatrixCase(
-                            style: style,
-                            surface: surface,
-                            theme: theme,
-                            content: .transition
-                        ).key
-                        guard let edgeHash = VisualMatrixBaselines.fingerprints[edge],
-                              let transitionHash = VisualMatrixBaselines.fingerprints[transition]
-                        else { return nil }
-                        return edgeHash == transitionHash ? "\(edge) / \(transition)" : nil
+                visualMatrixFonts(for: style).flatMap { font in
+                    VisualMatrixSurface.allCases.flatMap { surface -> [String] in
+                        LyricsTheme.allCases.compactMap { theme -> String? in
+                            let edge = VisualMatrixCase(
+                                style: style,
+                                surface: surface,
+                                theme: theme,
+                                content: .edge,
+                                starsFont: font
+                            ).key
+                            let transition = VisualMatrixCase(
+                                style: style,
+                                surface: surface,
+                                theme: theme,
+                                content: .transition,
+                                starsFont: font
+                            ).key
+                            guard let edgeHash = VisualMatrixBaselines.fingerprints[edge],
+                                  let transitionHash = VisualMatrixBaselines.fingerprints[transition]
+                            else { return nil }
+                            return edgeHash == transitionHash ? "\(edge) / \(transition)" : nil
+                        }
                     }
                 }
             }
@@ -267,6 +260,7 @@ extension SelfTest {
         let lines = test.content.lines
         let time = test.content.time
         let size = test.surface.size
+        let starsFont = test.starsFont ?? .rounded
         let view: AnyView
 
         if test.surface == .card {
@@ -279,6 +273,7 @@ extension SelfTest {
                     theme: test.theme,
                     colors: colors,
                     flowers: palette,
+                    starsFont: starsFont,
                     source: .local,
                     position: { _ in time },
                     arcadeBackdrop: AnyShapeStyle(background)
@@ -294,6 +289,7 @@ extension SelfTest {
                     theme: test.theme,
                     colors: colors,
                     flowers: palette,
+                    starsFont: starsFont,
                     position: { _ in time },
                     paused: true,
                     placeholder: "Looking for lyrics…"
@@ -391,9 +387,41 @@ extension SelfTest {
         let surface: VisualMatrixSurface
         let theme: LyricsTheme
         let content: VisualMatrixContent
+        /// The face for a Stars case; nil on every other style, and on Stars
+        /// cases that do not name one.
+        var starsFont: StarsFont? = nil
 
         var key: String {
-            "\(style.rawValue)|\(surface.rawValue)|\(theme.rawValue)|\(content.rawValue)"
+            let base = "\(style.rawValue)|\(surface.rawValue)|\(theme.rawValue)|\(content.rawValue)"
+            guard let font = starsFont else { return base }
+            return base + "|\(font.rawValue)"
+        }
+    }
+
+    /// The faces each style draws in. Stars runs every offered face; every
+    /// other style keeps its one designed face.
+    private static func visualMatrixFonts(for style: LyricsStyle) -> [StarsFont?] {
+        style == .stars ? StarsFont.allCases.map { Optional($0) } : [nil]
+    }
+
+    /// Every case the matrix records, in the order it walks them.
+    private static func visualMatrixCases() -> [VisualMatrixCase] {
+        LyricsStyle.allCases.flatMap { style in
+            visualMatrixFonts(for: style).flatMap { font in
+                VisualMatrixSurface.allCases.flatMap { surface in
+                    LyricsTheme.allCases.flatMap { theme in
+                        VisualMatrixContent.allCases.map { content in
+                            VisualMatrixCase(
+                                style: style,
+                                surface: surface,
+                                theme: theme,
+                                content: content,
+                                starsFont: font
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 

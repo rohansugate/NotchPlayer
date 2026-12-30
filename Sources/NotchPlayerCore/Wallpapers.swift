@@ -2,8 +2,9 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// The Wallpapers page choices: Off, or one of the public-domain paintings
-/// that travel with the app. The raw value is the stored preference.
+/// The Wallpapers page choices: Off, the public-domain paintings from The
+/// Metropolitan Museum of Art, or a free photo from Unsplash. The raw value
+/// is the stored preference.
 enum WallpaperChoice: String, CaseIterable, Identifiable {
     case off
     case landersPeak
@@ -17,6 +18,10 @@ enum WallpaperChoice: String, CaseIterable, Identifiable {
     case theHarvestPontoise
     case landscapeAtSunset
     case womenPickingOlives
+    case norwaySunset
+    case whiteSands
+    case duneSunset
+    case pastelShore
 
     var id: String { rawValue }
 
@@ -28,82 +33,99 @@ enum WallpaperChoice: String, CaseIterable, Identifiable {
     /// The short line under the card's name.
     var cardCredit: String? { info?.cardCredit }
 
-    /// The full credit under the grid: artwork, artist, date, museum and
-    /// licence. Off has no credit line.
-    var credit: String? {
-        guard let info else { return nil }
-        return "\(info.fullTitle) — \(info.artistAndDate). \(Self.museum)"
-    }
+    /// The full credit under the grid: picture title, artist or photographer,
+    /// and licence. Off has no credit line.
+    var credit: String? { info?.credit }
 
     private var info: Info? {
         switch self {
         case .off:
             return nil
         case .landersPeak:
-            return Info(
+            return .painting(
                 title: "Lander's Peak", file: "landers-peak.jpg",
                 fullTitle: "The Rocky Mountains, Lander's Peak",
                 artistAndDate: "Albert Bierstadt, 1863", cardCredit: "Bierstadt · 1863"
             )
         case .lakeLouise:
-            return Info(
+            return .painting(
                 title: "Lake Louise", file: "lake-louise.jpg",
                 fullTitle: "Canadian Rockies (Lake Louise)",
                 artistAndDate: "Albert Bierstadt, about 1889", cardCredit: "Bierstadt · about 1889"
             )
         case .riverScene:
-            return Info(
+            return .painting(
                 title: "River Scene", file: "river-scene.jpg",
                 fullTitle: "River Scene",
                 artistAndDate: "Asher Brown Durand, 1854", cardCredit: "Durand · 1854"
             )
         case .mercedRiver:
-            return Info(
+            return .painting(
                 title: "Merced River", file: "merced-river.jpg",
                 fullTitle: "Merced River, Yosemite Valley",
                 artistAndDate: "Albert Bierstadt, 1866", cardCredit: "Bierstadt · 1866"
             )
         case .landscapeWithStars:
-            return Info(
+            return .painting(
                 title: "Landscape with Stars", file: "landscape-with-stars.jpg",
                 fullTitle: "Landscape with Stars",
                 artistAndDate: "Henri-Edmond Cross, about 1905–1908", cardCredit: "Cross · 1905–08"
             )
         case .theOxbow:
-            return Info(
+            return .painting(
                 title: "The Oxbow", file: "the-oxbow.jpg",
                 fullTitle: "View from Mount Holyoke, Northampton, Massachusetts, after a Thunderstorm—The Oxbow",
                 artistAndDate: "Thomas Cole, 1836", cardCredit: "Cole · 1836"
             )
         case .wheatFieldWithCypresses:
-            return Info(
+            return .painting(
                 title: "Wheat Field with Cypresses", file: "wheat-field-with-cypresses.jpg",
                 fullTitle: "Wheat Field with Cypresses",
                 artistAndDate: "Vincent van Gogh, 1889", cardCredit: "Van Gogh · 1889"
             )
         case .theHarvesters:
-            return Info(
+            return .painting(
                 title: "The Harvesters", file: "the-harvesters.jpg",
                 fullTitle: "The Harvesters",
                 artistAndDate: "Pieter Bruegel the Elder, 1565", cardCredit: "Bruegel · 1565"
             )
         case .theHarvestPontoise:
-            return Info(
+            return .painting(
                 title: "The Harvest, Pontoise", file: "harvest-at-pontoise.jpg",
                 fullTitle: "The Harvest, Pontoise (La Récolte, Pontoise)",
                 artistAndDate: "Camille Pissarro, 1881", cardCredit: "Pissarro · 1881"
             )
         case .landscapeAtSunset:
-            return Info(
+            return .painting(
                 title: "Landscape at Sunset", file: "landscape-at-sunset.jpg",
                 fullTitle: "Landscape at Sunset",
                 artistAndDate: "Aert van der Neer, 1650s", cardCredit: "Van der Neer · 1650s"
             )
         case .womenPickingOlives:
-            return Info(
+            return .painting(
                 title: "Women Picking Olives", file: "women-picking-olives.jpg",
                 fullTitle: "Women Picking Olives",
                 artistAndDate: "Vincent van Gogh, 1889", cardCredit: "Van Gogh · 1889"
+            )
+        case .norwaySunset:
+            return .photo(
+                title: "Norway Sunset", file: "norway-sunset.jpg",
+                photographer: "Kristaps Ungurs"
+            )
+        case .whiteSands:
+            return .photo(
+                title: "White Sands", file: "white-sands.jpg",
+                photographer: "Joseph Corl"
+            )
+        case .duneSunset:
+            return .photo(
+                title: "Dune Sunset", file: "dune-sunset.jpg",
+                photographer: "Philipp"
+            )
+        case .pastelShore:
+            return .photo(
+                title: "Pastel Shore", file: "pastel-shore.jpg",
+                photographer: "Karl Moore"
             )
         }
     }
@@ -111,12 +133,28 @@ enum WallpaperChoice: String, CaseIterable, Identifiable {
     private struct Info {
         let title: String
         let file: String
-        let fullTitle: String
-        let artistAndDate: String
         let cardCredit: String
-    }
+        let credit: String
 
-    private static let museum = "The Metropolitan Museum of Art, Open Access (CC0 1.0)."
+        static func painting(
+            title: String, file: String, fullTitle: String,
+            artistAndDate: String, cardCredit: String
+        ) -> Info {
+            Info(
+                title: title, file: file, cardCredit: cardCredit,
+                credit: "\(fullTitle). \(artistAndDate). \(museum)"
+            )
+        }
+
+        static func photo(title: String, file: String, photographer: String) -> Info {
+            Info(
+                title: title, file: file, cardCredit: photographer,
+                credit: "\(title). Photo by \(photographer) on Unsplash. Unsplash License."
+            )
+        }
+
+        private static let museum = "The Metropolitan Museum of Art, Open Access (CC0 1.0)."
+    }
 }
 
 /// What sits over the wallpaper while a song is current: nothing, the album
@@ -192,6 +230,15 @@ enum WallpaperLibrary {
         guard let image = NSImage(contentsOf: url) else { return nil }
         cache.setObject(image, forKey: file as NSString)
         return image
+    }
+
+    /// The credit file text beside the pictures, for the checks.
+    static var creditsText: String? {
+        guard let directory else { return nil }
+        return try? String(
+            contentsOf: directory.appendingPathComponent("CREDITS.txt"),
+            encoding: .utf8
+        )
     }
 }
 

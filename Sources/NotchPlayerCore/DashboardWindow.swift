@@ -722,6 +722,12 @@ struct LyricsPane: View {
                 )
             }
 
+            // Stars has its own face choice; other styles keep the face they
+            // were designed with.
+            if settings.lyricsStyle == .stars {
+                StarsFontPicker(selection: $settings.starsFont)
+            }
+
             Text(settings.showLyricsOnDesktop
                  ? "Fills the whole screen with the current line, under your desktop icons and behind every window, while a song with synced lyrics plays. The stage ignores clicks."
                  : "Turn on “Lyrics on the desktop” to fill the screen with the current line behind your windows and icons. The island's second page follows the current track either way.")
@@ -821,6 +827,25 @@ struct LyricsPane: View {
                 }
             }
             .modifier(CheckFrameProbe(name: "newspaper-background-row"))
+        } else if settings.lyricsStyle == .native {
+            // Native Apps draws its own dark board with chat bubbles, so the
+            // row names that board instead of offering a theme it ignores.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    backgroundLabel
+                    nativeBoardTag
+                    Spacer(minLength: 8)
+                    desktopToggle
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 16) {
+                        backgroundLabel
+                        nativeBoardTag
+                    }
+                    desktopToggle
+                }
+            }
+            .modifier(CheckFrameProbe(name: "native-background-row"))
         } else if settings.lyricsStyle.usesSky {
             // Clouds adds its own sky to the usual black and white stages.
             ViewThatFits(in: .horizontal) {
@@ -962,6 +987,42 @@ struct LyricsPane: View {
         .accessibilityLabel("Newsprint page background")
         .accessibilityValue("Fixed")
         .modifier(CheckFrameProbe(name: "newspaper-background-page"))
+    }
+
+    /// The fixed Native Apps board: a dark swatch with a grey bubble and a
+    /// blue one, and its name.
+    private var nativeBoardTag: some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(NativePalette.background)
+                .frame(width: 14, height: 14)
+                .overlay(
+                    VStack(alignment: .leading, spacing: 1.5) {
+                        Capsule()
+                            .fill(NativePalette.incoming)
+                            .frame(width: 6, height: 3)
+                        HStack(spacing: 1.5) {
+                            Spacer(minLength: 0)
+                            Capsule()
+                                .fill(NativePalette.outgoing)
+                                .frame(width: 6, height: 3)
+                        }
+                        .frame(width: 10)
+                    }
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.18), lineWidth: 0.75)
+                )
+            Text("Chat board")
+                .font(AppTypography.interface(11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Chat board background")
+        .accessibilityValue("Fixed")
+        .modifier(CheckFrameProbe(name: "native-background-screen"))
     }
 
     private var desktopToggle: some View {
@@ -1267,6 +1328,7 @@ struct GeneralPane: View {
         case .cache: return "Using cached lyrics for the current track."
         case .online: return "Using lyrics from LRCLIB for the current track."
         case .netEase: return "Using lyrics from NetEase Cloud Music for the current track."
+        case .kugou: return "Using lyrics from Kugou Music for the current track."
         case nil:
             if !lyrics.status.isEmpty { return lyrics.status }
             return "No lyrics loaded for the current track."

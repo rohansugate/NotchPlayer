@@ -698,12 +698,56 @@ enum LyricsCache {
     /// ever reused.
     static let version = 2
 
-    static func url(for key: String) -> URL {
+    /// The version of the "no lyrics" mark. A mark written before Kugou was a
+    /// source would hide words that Kugou can now find, so older marks are
+    /// never reused. The mark's name starts with this version, so a sweep can
+    /// remove the marks from older builds. Saved lyrics keep `version`, so
+    /// they stay cached.
+    static let missingVersion = 3
+
+    /// A song with no lyrics is remembered for a week, so playing it again
+    /// does not ask the services every time. After that the lookup runs again,
+    /// in case the words have since been added.
+    static let missingLifetime: TimeInterval = 7 * 24 * 60 * 60
+
+    private static func folder() -> URL {
+        let folder = folderURL()
+        _ = swept
+        return folder
+    }
+
+    /// Removes old marks once in a launch, the first time the cache is used.
+    private static let swept: Void = sweepOldMarks()
+
+    private static func folderURL() -> URL {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         let folder = base.appendingPathComponent("NotchPlayer/Lyrics", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return folder.appendingPathComponent(hash("\(version)\u{1}" + key) + ".json")
+        return folder
+    }
+
+    /// Deletes "no lyrics" marks whose names are not for the current mark
+    /// version.
+    static func sweepOldMarks() {
+        let current = "\(missingVersion)-"
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: folderURL(),
+            includingPropertiesForKeys: nil
+        )) ?? []
+        for file in files where file.pathExtension == "missing" && !file.lastPathComponent.hasPrefix(current) {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
+    static func url(for key: String) -> URL {
+        folder().appendingPathComponent(hash("\(version)\u{1}" + key) + ".json")
+    }
+
+    /// The mark for a lookup that found no lyrics. Its extension is not
+    /// `.json`, so an older build that only reads lyric files ignores it.
+    static func missingURL(for key: String) -> URL {
+        folder().appendingPathComponent("\(missingVersion)-" + hash(key) + ".missing")
     }
 
     static func read(_ key: String) -> [LyricLine]? {
@@ -713,7 +757,34 @@ enum LyricsCache {
 
     static func write(_ lines: [LyricLine], for key: String) {
         guard let data = try? JSONEncoder().encode(lines) else { return }
+        clearMissing(for: key)
         try? data.write(to: url(for: key), options: .atomic)
+    }
+
+    /// Whether the last lookup for this song found no lyrics and the mark has
+    /// not run out.
+    static func isMissing(_ key: String) -> Bool {
+        let url = missingURL(for: key)
+        guard let values = try? url.resourceValues(forKeys: [.contentModificationDateKey]),
+              let written = values.contentModificationDate else { return false }
+        if Date().timeIntervalSince(written) > missingLifetime {
+            try? FileManager.default.removeItem(at: url)
+            return false
+        }
+        return true
+    }
+
+    /// Saves a lookup that found no lyrics. Any older lyric file for the song
+    /// goes with it, so stale words are not read before the next lookup.
+    static func writeMissing(for key: String, now: Date = Date()) {
+        try? FileManager.default.removeItem(at: url(for: key))
+        let url = missingURL(for: key)
+        try? Data().write(to: url, options: .atomic)
+        try? FileManager.default.setAttributes([.modificationDate: now], ofItemAtPath: url.path)
+    }
+
+    static func clearMissing(for key: String) {
+        try? FileManager.default.removeItem(at: missingURL(for: key))
     }
 
     static func hash(_ string: String) -> String {
@@ -733,7 +804,7 @@ struct LyricsQuery: Sendable {
 }
 
 enum LyricsSource: String {
-    case local, cache, online, netEase
+    case local, cache, online, netEase, kugou
 }
 
 /// Lyrics stored on disk win over the network: a `.lrc` next to a Music file,
@@ -850,15 +921,23 @@ final class LyricsService: ObservableObject {
     }
 
     /// Re-runs the whole lookup for the current track, used when the folder or
-    /// the files on disk change while a song is playing.
+    /// the files on disk change while a song is playing. A saved "no lyrics"
+    /// mark is dropped, so the services are asked again.
     func reload(for track: Track?, folder: String) async {
         guard let track else { return }
+        LyricsCache.clearMissing(for: Self.cacheKey(for: track))
         clear()
         await load(for: track, folder: folder)
     }
 
+    /// The cache name for a track: the same song with the same length finds
+    /// the same file on every play and across launches.
+    nonisolated static func cacheKey(for track: Track) -> String {
+        track.title + "\u{1}" + track.artist + "\u{1}" + String(Int(track.duration.rounded()))
+    }
+
     func load(for track: Track, folder: String) async {
-        let key = track.title + "\u{1}" + track.artist + "\u{1}" + String(Int(track.duration.rounded()))
+        let key = Self.cacheKey(for: track)
         guard key != currentKey else { return }
 
         currentKey = key
@@ -890,6 +969,12 @@ final class LyricsService: ObservableObject {
             }
         }
 
+        if LyricsCache.isMissing(key) {
+            guard token == mine else { return }
+            markMissing()
+            return
+        }
+
         let result = await Self.fetch(track: track)
         guard token == mine else { return }
 
@@ -898,12 +983,16 @@ final class LyricsService: ObservableObject {
             LyricsCache.write(fetched, for: key)
             apply(fetched, from: source)
         case .notFound:
-            missing = true
-            status = "No lyrics for this track"
+            LyricsCache.writeMissing(for: key)
+            markMissing()
         case .unreachable:
-            missing = true
-            status = "Couldn’t reach the lyrics services — this network may block them"
+            markMissing("Couldn’t reach the lyrics services — this network may block them")
         }
+    }
+
+    private func markMissing(_ status: String = "No lyrics for this track") {
+        missing = true
+        self.status = status
     }
 
     /// A cached set is only reused while its last line still fits the track:
@@ -917,10 +1006,14 @@ final class LyricsService: ObservableObject {
     }
 
     private func apply(_ lines: [LyricLine], from source: LyricsSource) {
+        if lines.isEmpty {
+            markMissing()
+            return
+        }
         self.lines = lines
         self.source = source
-        missing = lines.isEmpty
-        self.status = lines.isEmpty ? "No lyrics for this track" : ""
+        missing = false
+        status = ""
     }
 }
 
