@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Notch Player — Your music, right in the notch</title>
-  <meta name="description" content="Notch Player is a tiny music player for Mac. Follow Apple Music, Spotify and Amazon Music from the notch, see lyrics in fourteen desktop styles, put album art on your desktop, and make the beat light up your screen.">
+  <meta name="description" content="Notch Player is a tiny music player for Mac. Follow Apple Music, Spotify and Amazon Music from the notch, see lyrics in fourteen desktop styles, put album art or a painting behind your desktop, and make the beat light up your screen.">
   <meta name="theme-color" content="#070708">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/PlayfairDisplay-Variable.ttf" as="font" type="font/ttf" crossorigin>
@@ -76,6 +76,7 @@
       <a href="#desktop">Desktop</a>
       <a href="#sound">Sound</a>
       <a href="#beat-glow">Beat Glow</a>
+      <a href="#personalize">Your Mac</a>
       <a href="#details">More</a>
       <a href="https://github.com/rohansugate/NotchPlayer" target="_blank" rel="noopener">GitHub</a>
     </nav>
@@ -246,6 +247,7 @@
                 </div>
               </div>
             </div>
+            <p class="island-note reveal" style="--d:.22s">The playback buttons control <strong>Apple Music</strong> and <strong>Spotify</strong>. <strong>Amazon Music</strong> follows through macOS Now Playing, so you see the song and its lyrics; Notch Player does not press play, pause, or skip it.</p>
           </div>
 
           <div class="island-lab reveal" style="--d:.12s">
@@ -777,11 +779,174 @@
       </div>
     </section>
 
+    <!-- MAKE IT YOURS -->
+    <section class="section personal-section" id="personalize">
+      <div class="container">
+        <header class="section-head center">
+          <p class="eyebrow reveal">05 — Make it yours</p>
+          <h2 class="reveal" style="--d:.05s">Your Mac, <em>your mood.</em></h2>
+          <p class="section-lead reveal" style="--d:.1s">Put a painting or a photo behind your icons, meet your headphones in the notch, and give every action a key of its own.</p>
+        </header>
+
+        <!-- Wallpapers -->
+        <article class="wall-demo reveal" id="wallpapers">
+          <div class="art-demo-head">
+            <div class="art-demo-copy">
+              <p class="eyebrow">Wallpapers</p>
+              <h3>A gallery <em>behind your icons.</em></h3>
+              <p class="art-demo-text">Fifteen pictures come with the app: eleven public-domain paintings from The Metropolitan Museum of Art and four photos from Unsplash. Pick one for the desktop behind your icons and lyrics. While music plays, put the album cover, a spinning vinyl record, or a CD over it. Choose Off to go back to your own desktop picture.</p>
+            </div>
+            <div class="art-controls">
+              <div class="control-group">
+                <span class="control-label">Now playing</span>
+                <div class="seg wall-overlay-picker" id="wallOverlay" role="group" aria-label="Album art over the wallpaper">
+                  <button type="button" class="is-active" data-wall-overlay="off" aria-pressed="true">Off</button>
+                  <button type="button" data-wall-overlay="album" aria-pressed="false">Album</button>
+                  <button type="button" data-wall-overlay="vinyl" aria-pressed="false">Vinyl</button>
+                  <button type="button" data-wall-overlay="cd" aria-pressed="false">CD</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wall-screen" id="wallScreen" data-wall="norway-sunset" data-overlay="off">
+            <img class="wall-photo" id="wallPhoto" src="assets/img/wallpapers/norway-sunset-lg.jpg" alt="Norway Sunset wallpaper behind the desktop icons and lyrics" width="1200" height="1048">
+            <span class="wall-shade" aria-hidden="true"></span>
+            <div class="wall-art wall-art-album" aria-hidden="true"><img src="assets/img/cover-afterglow.jpg" alt=""></div>
+            <div class="wall-art wall-art-vinyl" aria-hidden="true"><div class="wall-disc"><img src="assets/img/cover-afterglow.jpg" alt=""><i></i></div></div>
+            <div class="wall-art wall-art-cd" aria-hidden="true"><div class="wall-cd"><i></i></div></div>
+            <div class="wall-top" aria-hidden="true">
+              <span class="lab-mb-left"><svg viewBox="0 0 36 26"><path d="M11.5 1h13c1.9 0 3.2 1 3.9 2.7l2 4.8c.8 1.8 1.3 3.7 1.3 5.6V16c0 5-4 9-9 9h-9.4c-5 0-9-4-9-9v-1.9c0-1.9.5-3.8 1.3-5.6l2-4.8C8.3 2 9.6 1 11.5 1Z" fill="currentColor"/></svg> Notch Player</span>
+              <span class="layer-top-date">9:41 AM</span>
+            </div>
+            <p class="wall-lyric" aria-hidden="true">we <span>are</span> <span class="is-on">golden</span> <span>in</span> <span>the</span> <span>afterglow</span></p>
+            <div class="desktop-icons layer-icons" aria-hidden="true">
+              <div class="d-icon"><span class="d-folder"></span><span>Demos</span></div>
+              <div class="d-icon"><span class="d-file"><i>LRC</i></span><span>lyrics.lrc</span></div>
+            </div>
+            <div class="layer-dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="wall-caption">
+            <p class="wall-credit"><span class="live-dot"></span> <span id="wallCredit">Norway Sunset. Photo by Kristaps Ungurs on Unsplash. Unsplash License.</span></p>
+            <p class="wall-mode" id="wallModeCaption">Off: only the wallpaper shows.</p>
+          </div>
+          <div class="wall-picker" id="wallPicker" role="group" aria-label="Wallpaper picture">
+            <button type="button" class="wall-tile" data-wall="off" aria-pressed="false" title="Your own desktop"><img src="assets/img/wallpaper.jpg" alt="" width="360" height="240" loading="lazy"><span>Your own desktop</span></button>
+            <button type="button" class="wall-tile" data-wall="landers-peak" aria-pressed="false" title="Lander's Peak"><img src="assets/img/wallpapers/landers-peak-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>Lander’s Peak</span></button>
+            <button type="button" class="wall-tile" data-wall="lake-louise" aria-pressed="false" title="Lake Louise"><img src="assets/img/wallpapers/lake-louise-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>Lake Louise</span></button>
+            <button type="button" class="wall-tile" data-wall="river-scene" aria-pressed="false" title="River Scene"><img src="assets/img/wallpapers/river-scene-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>River Scene</span></button>
+            <button type="button" class="wall-tile" data-wall="merced-river" aria-pressed="false" title="Merced River"><img src="assets/img/wallpapers/merced-river-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>Merced River</span></button>
+            <button type="button" class="wall-tile" data-wall="landscape-with-stars" aria-pressed="false" title="Landscape with Stars"><img src="assets/img/wallpapers/landscape-with-stars-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>Landscape with Stars</span></button>
+            <button type="button" class="wall-tile" data-wall="the-oxbow" aria-pressed="false" title="The Oxbow"><img src="assets/img/wallpapers/the-oxbow-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>The Oxbow</span></button>
+            <button type="button" class="wall-tile" data-wall="wheat-field-with-cypresses" aria-pressed="false" title="Wheat Field with Cypresses"><img src="assets/img/wallpapers/wheat-field-with-cypresses-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>Wheat Field with Cypresses</span></button>
+            <button type="button" class="wall-tile" data-wall="the-harvesters" aria-pressed="false" title="The Harvesters"><img src="assets/img/wallpapers/the-harvesters-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>The Harvesters</span></button>
+            <button type="button" class="wall-tile" data-wall="harvest-at-pontoise" aria-pressed="false" title="The Harvest, Pontoise"><img src="assets/img/wallpapers/harvest-at-pontoise-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>The Harvest, Pontoise</span></button>
+            <button type="button" class="wall-tile" data-wall="landscape-at-sunset" aria-pressed="false" title="Landscape at Sunset"><img src="assets/img/wallpapers/landscape-at-sunset-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>Landscape at Sunset</span></button>
+            <button type="button" class="wall-tile" data-wall="women-picking-olives" aria-pressed="false" title="Women Picking Olives"><img src="assets/img/wallpapers/women-picking-olives-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>Women Picking Olives</span></button>
+            <button type="button" class="wall-tile is-active" data-wall="norway-sunset" aria-pressed="true" title="Norway Sunset"><img src="assets/img/wallpapers/norway-sunset-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>Norway Sunset</span></button>
+            <button type="button" class="wall-tile" data-wall="white-sands" aria-pressed="false" title="White Sands"><img src="assets/img/wallpapers/white-sands-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>White Sands</span></button>
+            <button type="button" class="wall-tile" data-wall="dune-sunset" aria-pressed="false" title="Dune Sunset"><img src="assets/img/wallpapers/dune-sunset-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>Dune Sunset</span></button>
+            <button type="button" class="wall-tile" data-wall="pastel-shore" aria-pressed="false" title="Pastel Shore"><img src="assets/img/wallpapers/pastel-shore-sm.jpg" alt="" width="360" height="240" loading="lazy"><span>Pastel Shore</span></button>
+          </div>
+        </article>
+
+        <div class="personal-grid">
+          <article class="personal-card hp-card reveal" id="headphones">
+            <div class="pc-copy">
+              <p class="eyebrow">Headphones</p>
+              <h3>Plug in. <em>Say hello.</em></h3>
+              <p>When your headphones connect, the island shows them for a moment with their battery. In the open player, pick a small 360° model that turns, or a plain headphones icon. Battery comes from Bluetooth and never leaves your Mac.</p>
+            </div>
+            <div class="hp-scene" id="hpScene" data-style="turning">
+              <div class="hp-island" aria-label="Island headphone moment preview">
+                <span class="hp-glyph hp-glyph-small" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M14 39V31a18 18 0 0 1 36 0v8"/><rect x="8" y="34" width="11" height="19" rx="5.5"/><rect x="45" y="34" width="11" height="19" rx="5.5"/></svg></span>
+                <span class="hp-island-copy"><strong>AirPods Pro</strong><em>Battery 82%</em></span>
+                <span class="hp-battery" aria-hidden="true"><i style="width:82%"></i></span>
+              </div>
+              <div class="hp-player" aria-label="Headphones in the open player preview">
+                <div class="hp-art">
+                  <span class="hp-glyph hp-glyph-big" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M14 39V31a18 18 0 0 1 36 0v8"/><rect x="8" y="34" width="11" height="19" rx="5.5"/><rect x="45" y="34" width="11" height="19" rx="5.5"/></svg></span>
+                </div>
+                <div class="hp-controls">
+                  <span class="control-label">In the player</span>
+                  <div class="seg hp-picker" role="group" aria-label="Headphones in the player">
+                    <button type="button" class="is-active" data-hp-style="turning" aria-pressed="true">360°</button>
+                    <button type="button" data-hp-style="icon" aria-pressed="false">Icon</button>
+                  </div>
+                  <p class="hp-caption" id="hpCaption">The 360° model turns while music plays in your headphones.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="personal-card keys-card reveal" style="--d:.06s" id="keys">
+            <div class="pc-copy">
+              <p class="eyebrow">Keyboard shortcuts</p>
+              <h3>Keys that work <em>in any app.</em></h3>
+              <p>Open the Keys page and choose your own shortcuts for playback, lyrics, the notch card, and the Dashboard. They work while another app is in front. Try it here: click a shortcut, then press ⌃ with a new key.</p>
+            </div>
+            <div class="keys-pane" id="keysPane">
+              <div class="keys-head">
+                <span class="keys-title">Keys <span class="slash">/</span> Shortcuts</span>
+                <span class="keys-hint" id="keysHint" aria-live="polite">Click a shortcut, then press ⌃ with your key.</span>
+              </div>
+              <div class="keys-list" id="keysList">
+                <div class="key-row" data-key-action="playPause">
+                  <span class="key-action"><strong>Play or Pause</strong><em>Start or stop the current song.</em></span>
+                  <button type="button" class="key-btn" data-key-btn aria-label="Shortcut for Play or Pause" aria-pressed="false">⌥⌘P</button>
+                  <button type="button" class="key-clear" data-key-clear aria-label="Clear Play or Pause shortcut"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="key-row" data-key-action="nextTrack">
+                  <span class="key-action"><strong>Next Track</strong><em>Skip to the next song.</em></span>
+                  <button type="button" class="key-btn" data-key-btn aria-label="Shortcut for Next Track" aria-pressed="false">⌥⌘→</button>
+                  <button type="button" class="key-clear" data-key-clear aria-label="Clear Next Track shortcut"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="key-row" data-key-action="previousTrack">
+                  <span class="key-action"><strong>Previous Track</strong><em>Go back to the previous song.</em></span>
+                  <button type="button" class="key-btn" data-key-btn aria-label="Shortcut for Previous Track" aria-pressed="false">⌥⌘←</button>
+                  <button type="button" class="key-clear" data-key-clear aria-label="Clear Previous Track shortcut"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="key-row" data-key-action="earlierLyrics">
+                  <span class="key-action"><strong>Earlier Lyrics</strong><em>Move the lyric words 0.1 seconds earlier.</em></span>
+                  <button type="button" class="key-btn" data-key-btn aria-label="Shortcut for Earlier Lyrics" aria-pressed="false">⌥⌘[</button>
+                  <button type="button" class="key-clear" data-key-clear aria-label="Clear Earlier Lyrics shortcut"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="key-row" data-key-action="laterLyrics">
+                  <span class="key-action"><strong>Later Lyrics</strong><em>Move the lyric words 0.1 seconds later.</em></span>
+                  <button type="button" class="key-btn" data-key-btn aria-label="Shortcut for Later Lyrics" aria-pressed="false">⌥⌘]</button>
+                  <button type="button" class="key-clear" data-key-clear aria-label="Clear Later Lyrics shortcut"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="key-row" data-key-action="toggleDesktopLyrics">
+                  <span class="key-action"><strong>Lyrics on the Desktop</strong><em>Turn the desktop lyrics on or off.</em></span>
+                  <button type="button" class="key-btn" data-key-btn aria-label="Shortcut for Lyrics on the Desktop" aria-pressed="false">⌥⌘L</button>
+                  <button type="button" class="key-clear" data-key-clear aria-label="Clear Lyrics on the Desktop shortcut"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="key-row" data-key-action="toggleNotch">
+                  <span class="key-action"><strong>Show or Hide Notch</strong><em>Open or close the player card at the notch.</em></span>
+                  <button type="button" class="key-btn" data-key-btn aria-label="Shortcut for Show or Hide Notch" aria-pressed="false">⌥⌘N</button>
+                  <button type="button" class="key-clear" data-key-clear aria-label="Clear Show or Hide Notch shortcut"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="key-row" data-key-action="showDashboard">
+                  <span class="key-action"><strong>Open Dashboard</strong><em>Bring the Dashboard window to the front.</em></span>
+                  <button type="button" class="key-btn" data-key-btn aria-label="Shortcut for Open Dashboard" aria-pressed="false">⌥⌘,</button>
+                  <button type="button" class="key-clear" data-key-clear aria-label="Clear Open Dashboard shortcut"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                </div>
+              </div>
+              <div class="keys-foot">
+                <span class="keys-count" id="keysCount">8 of 8 set</span>
+                <button type="button" class="keys-restore" id="keysRestore" disabled>Restore Defaults</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- MORE / DASHBOARD -->
     <section class="section details-section" id="details">
       <div class="container">
         <header class="section-head">
-          <p class="eyebrow reveal">05 — The finer details</p>
+          <p class="eyebrow reveal">06 — The finer details</p>
           <h2 class="reveal" style="--d:.05s">Small touches.<br><em>Quietly done.</em></h2>
           <p class="section-lead reveal" style="--d:.1s">A native Dashboard, a menu-bar companion, your own lyric files, and permissions that always ask first.</p>
         </header>
@@ -791,7 +956,7 @@
             <div class="bento-copy">
               <p class="eyebrow">Dashboard</p>
               <h3>Every setting in one calm window.</h3>
-              <p>Pick styles, tune the sound, check permissions, and see what is playing. The Wallpapers page puts a public-domain painting from The Metropolitan Museum of Art or a calm Unsplash photo behind your icons and windows, and can show the album cover, a spinning vinyl record, or a CD over it while music plays. It can also turn the wallpaper off to keep your own desktop. The Headphones page shows your headphones in the island with their battery when they connect, and sets how they show in the player. The Dashboard follows the system look, or takes a color of its own.</p>
+              <p>Pick styles, tune the sound, check permissions, and see what is playing. Keys, Headphones, Wallpapers, and Desktop each have a page of their own. The Dashboard follows the system look, or takes a color of its own.</p>
             </div>
             <div class="dash-mock" aria-hidden="true">
               <div class="dash-side">
@@ -805,6 +970,7 @@
                 <span class="dash-item">Headphones</span>
                 <span class="dash-item">Wallpapers</span>
                 <span class="dash-item">Setup</span>
+                <span class="dash-item">Keys</span>
                 <span class="dash-item">General</span>
               </div>
               <div class="dash-main">
@@ -920,7 +1086,7 @@
               </li>
               <li>
                 <span class="step-n">04</span>
-                <div><b>Allow Music or Spotify</b><p>macOS asks once for Automation access. Amazon Music needs no Automation access. Beat Glow and the equalizer ask separately when you switch them on.</p></div>
+                <div><b>Allow Apple Music or Spotify</b><p>macOS asks once for Automation access to read and control Apple Music or Spotify. Amazon Music needs no Automation access: Notch Player follows it through macOS Now Playing and does not control its playback. Beat Glow and the equalizer ask separately when you switch them on.</p></div>
               </li>
             </ol>
             <div class="install-foot"><span class="live-dot"></span> Apple Music, Spotify or Amazon Music is needed to play music.</div>
@@ -949,11 +1115,12 @@
         <a href="#desktop">Desktop</a>
         <a href="#sound">Sound</a>
         <a href="#beat-glow">Beat Glow</a>
+        <a href="#personalize">Your Mac</a>
         <a href="#download">Download</a>
         <a href="https://github.com/rohansugate/NotchPlayer" target="_blank" rel="noopener">GitHub</a>
       </nav>
       <div class="footer-legal">
-        <span>© 2026 Notch Player. Version 0.1.0.</span>
+        <span>© 2026 rohansugate. Notch Player 0.1.0. Source code under the <a href="https://github.com/rohansugate/NotchPlayer/blob/main/LICENSE" target="_blank" rel="noopener">PolyForm Noncommercial License 1.0.0</a>.</span>
         <span>Not affiliated with Apple. Apple Music, Spotify and Amazon Music are trademarks of their respective owners.</span>
       </div>
     </div>

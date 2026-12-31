@@ -963,4 +963,328 @@
 
   paintPreamp();
   paintEq();
+
+  /* ------------------------------------------------------------------------
+     Wallpapers demo
+     ------------------------------------------------------------------------ */
+  const wallScreen = $('#wallScreen');
+  const wallPhoto = $('#wallPhoto');
+  const wallCredit = $('#wallCredit');
+  const wallMode = $('#wallModeCaption');
+  const wallTiles = $$('#wallPicker [data-wall]');
+  const wallOverlayButtons = $$('#wallOverlay [data-wall-overlay]');
+  const WALLS = {
+    off: {
+      name: 'Your own desktop',
+      src: 'assets/img/wallpaper.jpg',
+      credit: 'Your own desktop picture shows behind your icons and windows.',
+    },
+    'landers-peak': {
+      name: 'Lander’s Peak',
+      credit: 'The Rocky Mountains, Lander’s Peak. Albert Bierstadt, 1863. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'lake-louise': {
+      name: 'Lake Louise',
+      credit: 'Canadian Rockies (Lake Louise). Albert Bierstadt, about 1889. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'river-scene': {
+      name: 'River Scene',
+      credit: 'River Scene. Asher Brown Durand, 1854. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'merced-river': {
+      name: 'Merced River',
+      credit: 'Merced River, Yosemite Valley. Albert Bierstadt, 1866. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'landscape-with-stars': {
+      name: 'Landscape with Stars',
+      credit: 'Landscape with Stars. Henri-Edmond Cross, about 1905–1908. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'the-oxbow': {
+      name: 'The Oxbow',
+      credit: 'View from Mount Holyoke, Northampton, Massachusetts, after a Thunderstorm—The Oxbow. Thomas Cole, 1836. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'wheat-field-with-cypresses': {
+      name: 'Wheat Field with Cypresses',
+      credit: 'Wheat Field with Cypresses. Vincent van Gogh, 1889. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'the-harvesters': {
+      name: 'The Harvesters',
+      credit: 'The Harvesters. Pieter Bruegel the Elder, 1565. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'harvest-at-pontoise': {
+      name: 'The Harvest, Pontoise',
+      credit: 'The Harvest, Pontoise. Camille Pissarro, 1881. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'landscape-at-sunset': {
+      name: 'Landscape at Sunset',
+      credit: 'Landscape at Sunset. Aert van der Neer, 1650s. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'women-picking-olives': {
+      name: 'Women Picking Olives',
+      credit: 'Women Picking Olives. Vincent van Gogh, 1889. The Metropolitan Museum of Art, Open Access (CC0 1.0).',
+    },
+    'norway-sunset': {
+      name: 'Norway Sunset',
+      credit: 'Norway Sunset. Photo by Kristaps Ungurs on Unsplash. Unsplash License.',
+    },
+    'white-sands': {
+      name: 'White Sands',
+      credit: 'White Sands. Photo by Joseph Corl on Unsplash. Unsplash License.',
+    },
+    'dune-sunset': {
+      name: 'Dune Sunset',
+      credit: 'Dune Sunset. Photo by Philipp on Unsplash. Unsplash License.',
+    },
+    'pastel-shore': {
+      name: 'Pastel Shore',
+      credit: 'Pastel Shore. Photo by Karl Moore on Unsplash. Unsplash License.',
+    },
+  };
+  const WALL_MODES = {
+    off: 'Off: only the wallpaper shows.',
+    album: 'Album: the cover sits over the wallpaper while music plays.',
+    vinyl: 'Vinyl: a record spins over the wallpaper while music plays.',
+    cd: 'CD: a disc spins over the wallpaper while music plays.',
+  };
+  const paintWallMode = () => {
+    const mode = wallScreen.dataset.overlay;
+    wallMode.textContent = WALL_MODES[mode] || WALL_MODES.off;
+  };
+  wallOverlayButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      const mode = button.dataset.wallOverlay;
+      if (!WALL_MODES[mode]) return;
+      wallScreen.dataset.overlay = mode;
+      wallOverlayButtons.forEach((other) => {
+        const active = other === button;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      paintWallMode();
+    });
+  });
+  wallTiles.forEach((tile) => {
+    tile.addEventListener('click', () => {
+      const key = tile.dataset.wall;
+      const wall = WALLS[key];
+      if (!wall) return;
+      wallScreen.dataset.wall = key;
+      wallPhoto.src = wall.src || `assets/img/wallpapers/${key}-lg.jpg`;
+      wallPhoto.alt = `${wall.name} wallpaper behind the desktop icons and lyrics`;
+      wallCredit.textContent = wall.credit;
+      wallTiles.forEach((other) => {
+        const active = other === tile;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      paintWallMode();
+    });
+  });
+  paintWallMode();
+
+  /* ------------------------------------------------------------------------
+     Headphones demo: 360° model or plain icon in the open player
+     ------------------------------------------------------------------------ */
+  const hpScene = $('#hpScene');
+  const hpCaption = $('#hpCaption');
+  const HP_CAPTIONS = {
+    turning: 'The 360° model turns while music plays in your headphones.',
+    icon: 'A plain headphones icon shows in the open player.',
+  };
+  $$('[data-hp-style]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const styleKey = button.dataset.hpStyle;
+      if (!HP_CAPTIONS[styleKey]) return;
+      hpScene.dataset.style = styleKey;
+      $$('[data-hp-style]').forEach((other) => {
+        const active = other === button;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      hpCaption.textContent = HP_CAPTIONS[styleKey];
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     Keys demo: record, clear, and restore global shortcuts
+     ------------------------------------------------------------------------ */
+  const keysPane = $('#keysPane');
+  const keysHint = $('#keysHint');
+  const keysCount = $('#keysCount');
+  const keysRestore = $('#keysRestore');
+  const keyRows = $$('.key-row', keysPane);
+  const KEY_ACTIONS = {
+    playPause: 'Play or Pause',
+    nextTrack: 'Next Track',
+    previousTrack: 'Previous Track',
+    earlierLyrics: 'Earlier Lyrics',
+    laterLyrics: 'Later Lyrics',
+    toggleDesktopLyrics: 'Lyrics on the Desktop',
+    toggleNotch: 'Show or Hide Notch',
+    showDashboard: 'Open Dashboard',
+  };
+  // Defaults from the app: every action starts with Option and Command.
+  const KEY_DEFAULTS = {
+    playPause: { mods: '⌥⌘', key: 'P' },
+    nextTrack: { mods: '⌥⌘', key: '→' },
+    previousTrack: { mods: '⌥⌘', key: '←' },
+    earlierLyrics: { mods: '⌥⌘', key: '[' },
+    laterLyrics: { mods: '⌥⌘', key: ']' },
+    toggleDesktopLyrics: { mods: '⌥⌘', key: 'L' },
+    toggleNotch: { mods: '⌥⌘', key: 'N' },
+    showDashboard: { mods: '⌥⌘', key: ',' },
+  };
+  const KEY_HINT = 'Click a shortcut, then press ⌃ with your key.';
+  const cloneShortcuts = (source) => Object.fromEntries(
+    Object.entries(source).map(([id, combo]) => [id, { ...combo }]),
+  );
+  const comboText = (combo) => `${combo.mods}${combo.key}`;
+  const comboSame = (a, b) => Boolean(a && b) && a.mods === b.mods && a.key === b.key;
+  let shortcuts = cloneShortcuts(KEY_DEFAULTS);
+  let recordingKey = null;
+
+  const setKeysHint = (text, warn = false) => {
+    keysHint.textContent = text;
+    keysHint.classList.toggle('is-warn', warn);
+  };
+
+  const renderKeys = () => {
+    let setCount = 0;
+    keyRows.forEach((row) => {
+      const action = row.dataset.keyAction;
+      const combo = shortcuts[action];
+      const button = $('[data-key-btn]', row);
+      const clear = $('[data-key-clear]', row);
+      const isRecording = recordingKey === action;
+      const isSet = Boolean(combo);
+      if (isSet) setCount += 1;
+      row.classList.toggle('is-recording', isRecording);
+      button.classList.toggle('is-recording', isRecording);
+      button.classList.toggle('is-empty', !isSet && !isRecording);
+      button.textContent = isRecording ? 'Press keys…' : isSet ? comboText(combo) : 'Not set';
+      button.setAttribute('aria-pressed', String(isRecording));
+      clear.disabled = !isSet;
+    });
+    keysCount.textContent = `${setCount} of ${keyRows.length} set`;
+    const atDefaults = keyRows.every((row) => {
+      const action = row.dataset.keyAction;
+      return comboSame(shortcuts[action], KEY_DEFAULTS[action]);
+    });
+    keysRestore.disabled = atDefaults;
+  };
+
+  const stopRecording = () => {
+    if (recordingKey === null) return;
+    recordingKey = null;
+    renderKeys();
+  };
+
+  const startRecording = (action) => {
+    recordingKey = action;
+    setKeysHint('Press the new keys now. Esc cancels.', false);
+    renderKeys();
+  };
+
+  const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn'];
+  const KEY_LABELS = {
+    Space: 'Space', Enter: '↩', NumpadEnter: '↩', Tab: '⇥', Backspace: '⌫', Delete: '⌦',
+    Escape: 'Esc', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
+    Home: '↖', PageUp: '⇞', PageDown: '⇟', End: '↘',
+    Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[',
+    BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`',
+  };
+  const keyLabel = (event) => {
+    const code = event.code || '';
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+    if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+    if (/^Numpad[0-9]$/.test(code)) return code.slice(6);
+    if (KEY_LABELS[code]) return KEY_LABELS[code];
+    if (event.key && event.key.length === 1) return event.key.toUpperCase();
+    return event.key || 'Key';
+  };
+  const modifierText = (event) => `${event.ctrlKey ? '⌃' : ''}${event.altKey ? '⌥' : ''}${event.shiftKey ? '⇧' : ''}${event.metaKey ? '⌘' : ''}`;
+
+  keyRows.forEach((row) => {
+    const action = row.dataset.keyAction;
+    $('[data-key-btn]', row).addEventListener('click', () => {
+      if (recordingKey === action) {
+        stopRecording();
+        setKeysHint(KEY_HINT);
+      } else {
+        startRecording(action);
+      }
+    });
+    $('[data-key-clear]', row).addEventListener('click', () => {
+      if (!shortcuts[action]) return;
+      shortcuts[action] = null;
+      if (recordingKey === action) recordingKey = null;
+      setKeysHint(`${KEY_ACTIONS[action]} shortcut cleared.`);
+      renderKeys();
+    });
+  });
+
+  keysRestore.addEventListener('click', () => {
+    shortcuts = cloneShortcuts(KEY_DEFAULTS);
+    recordingKey = null;
+    setKeysHint('Defaults restored.');
+    renderKeys();
+  });
+
+  document.addEventListener('click', (event) => {
+    if (recordingKey === null) return;
+    if (event.target.closest('[data-key-btn]') || event.target.closest('[data-key-clear]') || event.target.closest('#keysRestore')) return;
+    stopRecording();
+    setKeysHint(KEY_HINT);
+  });
+
+  window.addEventListener('blur', () => {
+    if (recordingKey === null) return;
+    stopRecording();
+    setKeysHint(KEY_HINT);
+  });
+
+  // The demo asks for Control so the browser keeps its own Command shortcuts.
+  document.addEventListener('keydown', (event) => {
+    if (recordingKey === null) return;
+    const action = recordingKey;
+    if (MODIFIER_KEYS.includes(event.key)) {
+      event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const mods = modifierText(event);
+    const plain = mods === '';
+    if (event.key === 'Escape' && plain) {
+      stopRecording();
+      setKeysHint(KEY_HINT);
+      return;
+    }
+    if ((event.code === 'Backspace' || event.code === 'Delete') && plain) {
+      shortcuts[action] = null;
+      recordingKey = null;
+      setKeysHint(`${KEY_ACTIONS[action]} shortcut cleared.`);
+      renderKeys();
+      return;
+    }
+    if (!event.ctrlKey) {
+      setKeysHint('Hold ⌃ with the key in this demo.', true);
+      return;
+    }
+    const next = { mods, key: keyLabel(event) };
+    let movedFrom = null;
+    Object.keys(shortcuts).forEach((id) => {
+      if (id !== action && comboSame(shortcuts[id], next)) {
+        shortcuts[id] = null;
+        movedFrom = KEY_ACTIONS[id];
+      }
+    });
+    shortcuts[action] = next;
+    recordingKey = null;
+    renderKeys();
+    const moved = movedFrom ? ` It moved from ${movedFrom}.` : '';
+    setKeysHint(`${KEY_ACTIONS[action]} is now ${comboText(next)}.${moved}`);
+  });
+
+  renderKeys();
 })();
