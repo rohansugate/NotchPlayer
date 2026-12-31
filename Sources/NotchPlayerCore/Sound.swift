@@ -203,13 +203,9 @@ final class SoundEqualizer: ObservableObject {
 
     private func runningPlayers() -> [PlayerProcess] {
         var players: [PlayerProcess] = []
-        let sources: [(PlaybackSource, String)] = [
-            (.music, "com.apple.Music"),
-            (.spotify, "com.spotify.client")
-        ]
-        for (source, bundleID) in sources {
+        for source in PlaybackSource.players {
             guard let app = NSRunningApplication
-                .runningApplications(withBundleIdentifier: bundleID)
+                .runningApplications(withBundleIdentifier: source.bundleID)
                 .first(where: { !$0.isTerminated }) else { continue }
             players.append(PlayerProcess(source: source, pid: app.processIdentifier))
         }

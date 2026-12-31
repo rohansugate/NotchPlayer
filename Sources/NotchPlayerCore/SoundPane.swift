@@ -12,7 +12,7 @@ struct SoundPane: View {
         VStack(alignment: .leading, spacing: 14) {
             PaneTitle(
                 title: "Sound",
-                subtitle: "Five bands for Music and Spotify"
+                subtitle: "Five bands for Music, Spotify and Amazon Music"
             )
 
             equalizerCard
@@ -22,7 +22,7 @@ struct SoundPane: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("An equalizer turns some pitches up and others down. Sub is \(EqualizerBand.sub.detail), Low \(EqualizerBand.low.detail), Mid \(EqualizerBand.mid.detail), Presence \(EqualizerBand.presence.detail), and Air \(EqualizerBand.air.detail). It shapes Spotify and Music; macOS asks once to let Notch Player hear them. The audio is filtered in memory and never recorded.")
+            Text("An equalizer turns some pitches up and others down. Sub is \(EqualizerBand.sub.detail), Low \(EqualizerBand.low.detail), Mid \(EqualizerBand.mid.detail), Presence \(EqualizerBand.presence.detail), and Air \(EqualizerBand.air.detail). It shapes Music, Spotify and Amazon Music; macOS asks once to let Notch Player hear them. The audio is filtered in memory and never recorded.")
                 .font(AppTypography.interface(11))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -45,7 +45,7 @@ struct SoundPane: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .accessibilityLabel("Equalizer")
-                    .accessibilityHint("Lets Notch Player hear Music and Spotify so it can shape the sound.")
+                    .accessibilityHint("Lets Notch Player hear Music, Spotify and Amazon Music so it can shape the sound.")
             }
             .padding(18)
 
@@ -118,7 +118,7 @@ struct SoundPane: View {
             statusLine(
                 symbol: "waveform",
                 tint: .secondary,
-                title: "Connecting to Music or Spotify…",
+                title: "Connecting to Music, Spotify or Amazon Music…",
                 detail: "The player can take a moment to make its audio available."
             )
 
@@ -127,7 +127,7 @@ struct SoundPane: View {
                 statusLine(
                     symbol: "clock",
                     tint: .orange,
-                    title: "Waiting for Music or Spotify",
+                    title: "Waiting for Music, Spotify or Amazon Music",
                     detail: "Open a player and start a song; the equalizer picks it up."
                 )
                 Button("Try Again") { sound.retry() }

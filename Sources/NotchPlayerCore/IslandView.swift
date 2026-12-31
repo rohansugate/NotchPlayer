@@ -170,7 +170,7 @@ struct IslandView: View {
                 .font(AppTypography.interface(titleSize, weight: .semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
-            Text(player.track?.artist ?? "Play something in Music or Spotify")
+            Text(player.track?.artist ?? "Play something in Music, Spotify or Amazon Music")
                 .font(AppTypography.interface(artistSize))
                 .foregroundStyle(.white.opacity(0.6))
                 .lineLimit(1)

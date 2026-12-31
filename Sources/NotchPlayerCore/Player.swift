@@ -5,9 +5,10 @@ let trackSeparator = "\u{1F}"
 
 /// Where a track came from. The sample is the app's one preview track, which
 /// needs no player at all; nothing names it by a string.
-enum PlaybackSource: Equatable {
+enum PlaybackSource: Hashable {
     case music
     case spotify
+    case amazon
     case sample
 
     /// The player's name, for labels and for its AppleScript.
@@ -15,8 +16,27 @@ enum PlaybackSource: Equatable {
         switch self {
         case .music: "Music"
         case .spotify: "Spotify"
+        case .amazon: "Amazon Music"
         case .sample: "Sample"
         }
+    }
+
+    /// The real players, in the order the app checks them.
+    static let players: [PlaybackSource] = [.music, .spotify, .amazon]
+
+    /// The app's bundle identifier. The sample has no app.
+    var bundleID: String {
+        switch self {
+        case .music: "com.apple.Music"
+        case .spotify: "com.spotify.client"
+        case .amazon: "com.amazon.music"
+        case .sample: ""
+        }
+    }
+
+    /// Music and Spotify take AppleScript commands. Amazon Music does not.
+    var isControllable: Bool {
+        self == .music || self == .spotify
     }
 }
 
@@ -98,6 +118,47 @@ enum AppleScripts {
     end tell
     """
 
+    /// Amazon Music has no AppleScript dictionary. Its track comes from the
+    /// system Now Playing state, read through the local MediaRemote framework,
+    /// and only when the owner is Amazon Music. The reply uses the same field
+    /// layout as the AppleScript reads, so one parser handles all three.
+    static let amazonRead = """
+    ObjC.import('Foundation');
+    (function () {
+        function text(value) {
+            try { var s = ObjC.unwrap(value); return s == null ? '' : String(s); } catch (e) { return ''; }
+        }
+        function number(value) {
+            var n = Number(text(value));
+            return isFinite(n) ? n : 0;
+        }
+        try {
+            var bundle = $.NSBundle.bundleWithPath('/System/Library/PrivateFrameworks/MediaRemote.framework/');
+            if (!bundle || !bundle.load) return '';
+            var request = $.NSClassFromString('MRNowPlayingRequest');
+            if (!request) return '';
+            var path = request.localNowPlayingPlayerPath;
+            var client = path ? path.client : null;
+            if (!client || text(client.bundleIdentifier) !== 'com.amazon.music') return '';
+            var item = request.localNowPlayingItem;
+            if (!item) return '';
+            var info = item.nowPlayingInfo;
+            var meta = item.metadata;
+            var rate = number(meta && meta.playbackRate);
+            return [
+                info ? text(info.valueForKey('kMRMediaRemoteNowPlayingInfoTitle')) : '',
+                info ? text(info.valueForKey('kMRMediaRemoteNowPlayingInfoArtist')) : '',
+                info ? text(info.valueForKey('kMRMediaRemoteNowPlayingInfoAlbum')) : '',
+                String(number(meta && meta.duration)),
+                String(number(meta && meta.calculatedPlaybackPosition)),
+                rate > 0 ? 'playing' : 'paused'
+            ].join(String.fromCharCode(31));
+        } catch (e) {
+            return '';
+        }
+    })();
+    """
+
     /// A read returns this instead of a track when macOS will not let the app
     /// control that player without consent: -1743 denied, -1744 undecided.
     static let consentDenied = "!denied"
@@ -162,12 +223,15 @@ enum ScriptRunner {
     /// cannot ignore, so a stuck prompt can never freeze the polling loop.
     /// The read scripts report a denied or undecided consent as a marker, so
     /// an empty answer still only means "nothing is playing".
-    nonisolated static func run(_ source: String) async -> Output {
+    nonisolated static func run(
+        _ source: String,
+        language: String = "AppleScript"
+    ) async -> Output {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 let process = Process()
                 process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-                process.arguments = ["-e", source]
+                process.arguments = ["-l", language, "-e", source]
 
                 let pipe = Pipe()
                 process.standardOutput = pipe
@@ -375,8 +439,17 @@ final class NowPlayingService: ObservableObject {
     @Published private(set) var hint: String?
     /// What macOS last answered for each player's control access. Only a real
     /// read result writes these, so a muted retry never erases the answer.
-    @Published private(set) var musicControl: ControlAccess = .notRunning
-    @Published private(set) var spotifyControl: ControlAccess = .notRunning
+    @Published private(set) var controls: [PlaybackSource: ControlAccess] = [:]
+
+    /// What macOS last answered for one player's control access.
+    func control(for source: PlaybackSource) -> ControlAccess {
+        controls[source] ?? .notRunning
+    }
+
+    private func setControl(_ value: ControlAccess, for source: PlaybackSource) {
+        guard controls[source] != value else { return }
+        controls[source] = value
+    }
 
     private var loop: Task<Void, Never>?
     private var clock = Playhead()
@@ -472,8 +545,9 @@ final class NowPlayingService: ObservableObject {
     func previous() { send("previous track", settle: 450_000_000) }
 
     private func send(_ verb: String, settle: UInt64) {
-        // The sample has no player to command.
-        guard !isDemo, let source = track?.source, source != .sample else { return }
+        // The sample has no player to command, and Amazon Music takes no
+        // AppleScript commands.
+        guard !isDemo, let source = track?.source, source.isControllable else { return }
         let script = AppleScripts.command(verb, app: source.name)
         Task.detached { _ = await ScriptRunner.run(script) }
         Task {
@@ -486,21 +560,16 @@ final class NowPlayingService: ObservableObject {
 
     private func poll() async {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        let musicRunning = running.contains("com.apple.Music")
-        let spotifyRunning = running.contains("com.spotify.client")
 
         // The Setup page follows the player itself, not one poll: a player
         // that quits is shown as not open, and one that opens is read on this
         // poll and then answered by the result below.
-        if musicRunning {
-            if musicControl == .notRunning { musicControl = .notChecked }
-        } else if musicControl != .notRunning {
-            musicControl = .notRunning
-        }
-        if spotifyRunning {
-            if spotifyControl == .notRunning { spotifyControl = .notChecked }
-        } else if spotifyControl != .notRunning {
-            spotifyControl = .notRunning
+        for source in PlaybackSource.players {
+            if running.contains(source.bundleID) {
+                if control(for: source) == .notRunning { setControl(.notChecked, for: source) }
+            } else if control(for: source) != .notRunning {
+                setControl(.notRunning, for: source)
+            }
         }
 
         // A read doubles as the Automation check: it returns a track when macOS
@@ -516,62 +585,54 @@ final class NowPlayingService: ObservableObject {
             (muted[name] ?? .distantPast) <= now
         }
 
-        // While something is playing, only that app is read. Paused or idle, both
+        // While something is playing, only that app is read. Paused or idle, all
         // are checked, at a slower rate. A sample track must not narrow this, or
         // the real players would never get a look in.
-        var readSpotify = spotifyRunning && ready("Spotify")
-        var readMusic = musicRunning && ready("Music")
-        if let current = track, current.isPlaying, current.source != .sample {
-            readSpotify = readSpotify && current.source == .spotify
-            readMusic = readMusic && current.source == .music
+        func wantsRead(_ source: PlaybackSource) -> Bool {
+            guard running.contains(source.bundleID), ready(source.name) else { return false }
+            if let current = track, current.isPlaying, current.source != .sample {
+                return current.source == source
+            }
+            return true
         }
 
         // One player at a time, so a fresh build shows one prompt at a time:
-        // while one is waiting on macOS, the other waits for the next poll.
+        // while one is waiting on macOS, the rest wait for the next poll.
+        // Spotify comes first, then Music, then Amazon Music. Amazon Music has
+        // no AppleScript, so its read is a JavaScript for Automation script.
+        let readOrder: [(source: PlaybackSource, script: String, language: String)] = [
+            (.spotify, AppleScripts.spotifyRead, "AppleScript"),
+            (.music, AppleScripts.musicRead, "AppleScript"),
+            (.amazon, AppleScripts.amazonRead, "JavaScript")
+        ]
         var candidates: [Track] = []
         // When each player answered its read: the clock is anchored there,
         // not at the end of the poll, so one slow read cannot pull another
         // app's words back by the length of that read.
-        var spotifySampledAt = now
-        var musicSampledAt = now
-        if readSpotify {
-            let (result, sampledAt) = await Self.read(AppleScripts.spotifyRead, from: .spotify)
-            spotifySampledAt = sampledAt
+        var readAt: [PlaybackSource: Date] = [:]
+        for entry in readOrder {
+            guard quiet.isEmpty, wantsRead(entry.source) else { continue }
+            let (result, at) = await Self.read(
+                entry.script,
+                from: entry.source,
+                language: entry.language
+            )
+            readAt[entry.source] = at
             switch result {
-            case .track(let spotify):
-                candidates.append(spotify)
-                musicReadAt = sampledAt
-                spotifyControl = .allowed
+            case .track(let found):
+                candidates.append(found)
+                musicReadAt = at
+                setControl(.allowed, for: entry.source)
             case .denied, .undecided:
-                quiet.append(("Spotify", true))
-                spotifyControl = .needsPermission
+                quiet.append((entry.source.name, true))
+                setControl(.needsPermission, for: entry.source)
             case .silent:
-                silentPlayers.insert("Spotify")
-                quiet.append(("Spotify", false))
-                spotifyControl = .waiting
+                silentPlayers.insert(entry.source.name)
+                quiet.append((entry.source.name, false))
+                setControl(.waiting, for: entry.source)
             case .idle:
                 // An idle read still proves the consent: the app answered.
-                spotifyControl = .allowed
-            }
-        }
-        if readMusic, quiet.isEmpty {
-            let (result, sampledAt) = await Self.read(AppleScripts.musicRead, from: .music)
-            musicSampledAt = sampledAt
-            switch result {
-            case .track(let music):
-                candidates.append(music)
-                musicReadAt = sampledAt
-                musicControl = .allowed
-            case .denied, .undecided:
-                quiet.append(("Music", true))
-                musicControl = .needsPermission
-            case .silent:
-                silentPlayers.insert("Music")
-                quiet.append(("Music", false))
-                musicControl = .waiting
-            case .idle:
-                // An idle read still proves the consent: the app answered.
-                musicControl = .allowed
+                setControl(.allowed, for: entry.source)
             }
         }
 
@@ -586,10 +647,10 @@ final class NowPlayingService: ObservableObject {
         // denied or undecided read blames the permission, and a player that
         // is closed is already reported as not running.
         var needsConsent: [String] = []
-        if spotifyControl == .needsPermission {
+        if control(for: .spotify) == .needsPermission {
             needsConsent.append("Spotify")
         }
-        if musicControl == .needsPermission {
+        if control(for: .music) == .needsPermission {
             needsConsent.append("Music")
         }
         let nextHint = needsConsent.isEmpty
@@ -606,7 +667,7 @@ final class NowPlayingService: ObservableObject {
         // A new track starts the clock on its reading; a reading for the
         // track already playing is taken at the instant the player answered.
         if let chosen {
-            let sampledAt = chosen.source == .spotify ? spotifySampledAt : musicSampledAt
+            let sampledAt = readAt[chosen.source] ?? now
             if chosen.id == track?.id {
                 clock.read(
                     chosen.position,
@@ -641,9 +702,7 @@ final class NowPlayingService: ObservableObject {
             // read.
             if !isDemo, let current = track,
                silentPlayers.contains(current.source.name),
-               running.contains(current.source == .music
-                                ? "com.apple.Music"
-                                : "com.spotify.client") {
+               running.contains(current.source.bundleID) {
                 intervalNanos = 3_000_000_000
                 return
             }
@@ -672,9 +731,10 @@ final class NowPlayingService: ObservableObject {
     /// instant, and the script reads it as its last step.
     private nonisolated static func read(
         _ script: String,
-        from source: PlaybackSource
+        from source: PlaybackSource,
+        language: String = "AppleScript"
     ) async -> (result: ReadResult, sampledAt: Date) {
-        let output = await ScriptRunner.run(script)
+        let output = await ScriptRunner.run(script, language: language)
         let sampledAt = Date()
         let result: ReadResult
         switch output {
@@ -735,7 +795,37 @@ final class NowPlayingService: ObservableObject {
             return await downloadImage(url)
         }
 
+        // Amazon Music gives no artwork URL through Now Playing, so the cover
+        // comes from the same iTunes Search lookup the sample track uses.
+        if track.source == .amazon {
+            return await itunesArtwork(title: track.title, artist: track.artist)
+        }
+
         return nil
+    }
+
+    private nonisolated static func itunesArtwork(title: String, artist: String) async -> NSImage? {
+        var components = URLComponents(string: "https://itunes.apple.com/search")
+        components?.queryItems = [
+            URLQueryItem(name: "term", value: "\(title) \(artist)"),
+            URLQueryItem(name: "entity", value: "song"),
+            URLQueryItem(name: "limit", value: "1")
+        ]
+        guard let url = components?.url else { return nil }
+
+        struct Payload: Decodable {
+            struct Song: Decodable { let artworkUrl100: String }
+            let results: [Song]
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 10
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
+              let payload = try? JSONDecoder().decode(Payload.self, from: data),
+              let art = payload.results.first?.artworkUrl100,
+              let imageURL = URL(string: art.replacingOccurrences(of: "100x100bb", with: "600x600bb")) else {
+            return nil
+        }
+        return await downloadImage(imageURL)
     }
 
     private nonisolated static func downloadImage(_ url: URL) async -> NSImage? {

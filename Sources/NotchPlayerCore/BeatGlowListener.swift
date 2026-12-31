@@ -135,14 +135,10 @@ final class BeatListener {
     }
 
     private func runningPlayers() -> [(source: PlaybackSource, pid: pid_t)] {
-        let sources: [(PlaybackSource, String)] = [
-            (.music, "com.apple.Music"),
-            (.spotify, "com.spotify.client")
-        ]
         var players: [(source: PlaybackSource, pid: pid_t)] = []
-        for (source, bundleID) in sources {
+        for source in PlaybackSource.players {
             guard let app = NSRunningApplication
-                .runningApplications(withBundleIdentifier: bundleID)
+                .runningApplications(withBundleIdentifier: source.bundleID)
                 .first(where: { !$0.isTerminated }) else { continue }
             players.append((source, app.processIdentifier))
         }

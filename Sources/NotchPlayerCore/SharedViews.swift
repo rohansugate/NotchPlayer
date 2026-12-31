@@ -6,6 +6,7 @@ struct TransportRow: View {
     var spacing: CGFloat = 16
 
     var body: some View {
+        let controllable = player.track?.source.isControllable ?? true
         HStack(spacing: spacing) {
             button("backward.fill") { player.previous() }
             button(player.track?.isPlaying == true ? "pause.fill" : "play.fill") {
@@ -13,6 +14,8 @@ struct TransportRow: View {
             }
             button("forward.fill") { player.next() }
         }
+        .disabled(!controllable)
+        .opacity(controllable ? 1 : 0.35)
     }
 
     private func button(_ symbol: String, action: @escaping () -> Void) -> some View {

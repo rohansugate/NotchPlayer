@@ -66,7 +66,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>NSAppleEventsUsageDescription</key>
     <string>Notch Player reads what is playing in Music or Spotify and controls playback.</string>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>Notch Player reads the loudness of Music and Spotify for Beat Glow, and filters their sound through its equalizer. Audio is processed in memory and never recorded.</string>
+    <string>Notch Player reads the loudness of Music, Spotify and Amazon Music for Beat Glow, and filters their sound through its equalizer. Audio is processed in memory and never recorded.</string>
     <key>NSHumanReadableCopyright</key>
     <string>Local build</string>
 </dict>

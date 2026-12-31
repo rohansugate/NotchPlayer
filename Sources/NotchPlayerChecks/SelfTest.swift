@@ -2333,6 +2333,20 @@ enum SelfTest {
         let paused = NowPlayingService.parse("A\u{1F}B\u{1F}C\u{1F}100\u{1F}5\u{1F}paused", source: .spotify)
         expect("paused state", paused?.isPlaying == false)
         expect("bad record rejected", NowPlayingService.parse("only\u{1F}two", source: .music) == nil)
+        let amazon = NowPlayingService.parse("A\u{1F}B\u{1F}C\u{1F}120\u{1F}4\u{1F}playing", source: .amazon)
+        expect(
+            "amazon track parsed",
+            amazon?.source == .amazon && amazon?.title == "A" && amazon?.isPlaying == true
+        )
+        expect(
+            "amazon is a listed player with its bundle id",
+            PlaybackSource.players.contains(.amazon) && PlaybackSource.amazon.bundleID == "com.amazon.music"
+        )
+        expect(
+            "amazon takes no transport commands",
+            !PlaybackSource.amazon.isControllable && PlaybackSource.music.isControllable
+                && PlaybackSource.spotify.isControllable
+        )
 
         let music = NowPlayingService.parse(
             "T\u{1F}A\u{1F}B\u{1F}200\u{1F}1\u{1F}playing\u{1F}/Users/x/song.m4a",
@@ -4113,6 +4127,32 @@ enum SelfTest {
             }
         }
         print("appleScripts: \(AppleScripts.all.count) compiled")
+
+        // Amazon Music has no AppleScript dictionary, so its read is a
+        // JavaScript for Automation script. It has to run and answer either
+        // nothing or the six fields the shared parser expects.
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.arguments = ["-l", "JavaScript", "-e", AppleScripts.amazonRead]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = Pipe()
+        do {
+            try process.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            let out = String(data: data, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let sep = Character(UnicodeScalar(31)!)
+            let fields = out.split(separator: sep, omittingEmptySubsequences: false)
+            expect(
+                "amazon read script runs",
+                process.terminationStatus == 0 && (out.isEmpty || fields.count == 6),
+                "status \(process.terminationStatus), \(fields.count) fields"
+            )
+        } catch {
+            fail("amazon read script launch")
+        }
     }
 
     private static func checkStub() {

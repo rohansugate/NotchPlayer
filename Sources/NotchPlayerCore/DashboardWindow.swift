@@ -513,7 +513,7 @@ struct NowPlayingPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            PaneTitle(title: "Now Playing", subtitle: "Spotify and Apple Music, picked up by themselves")
+            PaneTitle(title: "Now Playing", subtitle: "Apple Music, Spotify and Amazon Music, picked up by themselves")
 
             HStack(spacing: 14) {
                 if let artwork = player.track?.artwork {
@@ -531,7 +531,7 @@ struct NowPlayingPane: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(player.track?.title ?? "Nothing playing")
                         .font(AppTypography.interface(15, weight: .semibold))
-                    Text(player.track?.artist ?? "Start a song in Music or Spotify")
+                    Text(player.track?.artist ?? "Start a song in Music, Spotify or Amazon Music")
                         .font(AppTypography.interface(12))
                         .foregroundStyle(.secondary)
                     if let track = player.track {
@@ -560,7 +560,7 @@ struct NowPlayingPane: View {
                 DashboardSectionLabel(title: "Lyrics")
             }
 
-            Text("Needs Automation permission for Music or Spotify the first time. Timing is read once a second and interpolated in between.")
+            Text("Needs Automation permission for Music or Spotify the first time. Amazon Music needs no permission. Timing is read once a second and interpolated in between.")
                 .font(AppTypography.interface(11))
                 .foregroundStyle(.tertiary)
 

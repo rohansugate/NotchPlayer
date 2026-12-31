@@ -28,7 +28,7 @@ struct BeatGlowPane: View {
                 tint: beatGlow.tint
             )
 
-            Text("Listening starts only when the switch is on. It reads Music and Spotify's loudness and records nothing.")
+            Text("Listening starts only when the switch is on. It reads the loudness of Music, Spotify and Amazon Music and records nothing.")
                 .font(AppTypography.interface(11))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -82,7 +82,7 @@ struct BeatGlowPane: View {
             statusLine(
                 symbol: "clock",
                 tint: .orange,
-                title: "Waiting for Music or Spotify",
+                title: "Waiting for Music, Spotify or Amazon Music",
                 detail: "Open a player and start a song; the light picks it up."
             )
 

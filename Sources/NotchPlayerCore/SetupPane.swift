@@ -37,6 +37,12 @@ struct SetupPane: View {
                         readout: spotifyAccess,
                         settingsURL: .automation
                     )
+                    Divider()
+                    PermissionRow(
+                        name: "Amazon Music",
+                        readout: amazonAccess,
+                        settingsURL: nil
+                    )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(6)
@@ -73,11 +79,26 @@ struct SetupPane: View {
     /// with nothing playing) proves it; the denied markers and a read that
     /// never answered are the two ways macOS says it is not settled.
     private var musicAccess: AccessReadout {
-        controlAccess(player.musicControl, name: "Music")
+        controlAccess(player.control(for: .music), name: "Music")
     }
 
     private var spotifyAccess: AccessReadout {
-        controlAccess(player.spotifyControl, name: "Spotify")
+        controlAccess(player.control(for: .spotify), name: "Spotify")
+    }
+
+    /// Amazon Music has no AppleScript dictionary, so there is no Automation
+    /// permission to grant. Notch Player reads it through macOS Now Playing.
+    private var amazonAccess: AccessReadout {
+        switch player.control(for: .amazon) {
+        case .notRunning:
+            return AccessReadout(.notOpen, "Open Amazon Music to check its access.")
+        case .notChecked:
+            return AccessReadout(.notChecked, "Notch Player has not read Amazon Music yet.")
+        case .waiting:
+            return AccessReadout(.waiting, "macOS has not answered yet.")
+        case .allowed, .needsPermission:
+            return AccessReadout(.allowed, "Notch Player can see what Amazon Music plays through macOS Now Playing. It needs no permission.")
+        }
     }
 
     private func controlAccess(_ access: ControlAccess, name: String) -> AccessReadout {
@@ -108,7 +129,7 @@ struct SetupPane: View {
         case .starting:
             return AccessReadout(.checking, "The audio check is starting.")
         case .waiting:
-            return AccessReadout(.notChecked, "Waiting for a song. Start Music or Spotify to test.")
+            return AccessReadout(.notChecked, "Waiting for a song. Start Music, Spotify or Amazon Music to test.")
         case .running(let apps):
             return AccessReadout(.allowed, "Listening to \(apps) to follow the beat. Audio is read in memory, never recorded.")
         case .noAudioPermission:
@@ -128,7 +149,7 @@ struct SetupPane: View {
         case .starting:
             return AccessReadout(.checking, "The audio check is starting.")
         case .waiting:
-            return AccessReadout(.notChecked, "Waiting for a song. Start Music or Spotify to test.")
+            return AccessReadout(.notChecked, "Waiting for a song. Start Music, Spotify or Amazon Music to test.")
         case .running(let apps):
             return AccessReadout(.allowed, "Listening to \(apps) to shape the sound. Audio is filtered in memory, never recorded.")
         case .noAudioPermission:
@@ -174,7 +195,7 @@ private struct AccessReadout {
 private struct PermissionRow: View {
     let name: String
     let readout: AccessReadout
-    let settingsURL: PrivacyPaneLink
+    let settingsURL: PrivacyPaneLink?
     var retry: (() -> Void)? = nil
 
     var body: some View {
@@ -206,11 +227,12 @@ private struct PermissionRow: View {
             Spacer(minLength: 10)
 
             VStack(alignment: .trailing, spacing: 8) {
-                Button("Open System Settings…") {
-                    guard let url = URL(string: settingsURL.rawValue) else { return }
-                    NSWorkspace.shared.open(url)
+                if let settingsURL, let url = URL(string: settingsURL.rawValue) {
+                    Button("Open System Settings…") {
+                        NSWorkspace.shared.open(url)
+                    }
+                    .accessibilityLabel("Open System Settings for \(name)")
                 }
-                .accessibilityLabel("Open System Settings for \(name)")
 
                 if let retry {
                     Button("Check Again", action: retry)

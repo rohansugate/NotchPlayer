@@ -2,7 +2,7 @@
 
 **Your music, right in the notch.**
 
-Notch Player is a tiny Mac music player that lives at the top of your screen. Control Apple Music and Spotify from the notch, see lyrics across your desktop in fourteen styles, put album art behind them, and feel the beat on the edges of your screen.
+Notch Player is a tiny Mac music player that lives at the top of your screen. Follow Apple Music, Spotify and Amazon Music from the notch, see lyrics across your desktop in fourteen styles, put album art behind them, and feel the beat on the edges of your screen. You can control Music and Spotify from the notch too.
 
 **Website:** https://rohansugate.github.io/NotchPlayer/
 
@@ -30,7 +30,7 @@ Notch Player is a tiny Mac music player that lives at the top of your screen. Co
 
 - macOS 14 Sonoma or later
 - Apple silicon Mac
-- Apple Music or Spotify to play music
+- Apple Music, Spotify or Amazon Music to play music
 - No account needed
 
 ## Download and install on your Mac
@@ -39,13 +39,13 @@ Notch Player is a tiny Mac music player that lives at the top of your screen. Co
 2. Unzip the file. It contains `Notch Player.app`.
 3. Drag `Notch Player.app` into your **Applications** folder.
 4. Open the app from Applications. This build is signed locally, not notarized. If macOS blocks it, Control-click the app, choose **Open**, then confirm **Open**.
-5. macOS asks once for **Automation** access to read and control Music or Spotify. Allow it so the player can show the current song and control playback.
+5. macOS asks once for **Automation** access to read and control Music or Spotify. Allow it so the player can show the current song and control playback. Amazon Music needs no Automation access: Notch Player reads it through macOS Now Playing, and cannot press play, pause or skip it.
 6. Beat Glow and the equalizer ask for audio-capture permission separately, only when you switch them on. Both are off by default.
 
 Optional checksum for the download:
 
 ```
-SHA-256  eb679bd4250c9abd32a92e43b2bb5c987e7b51ebb0ecf57686ab111a972207de
+SHA-256  e29ff5d5381cf402ec65b95246b04de183b5128029b896e2468588a7e465413e
 ```
 
 ## Build from source
@@ -102,4 +102,4 @@ Third-party parts keep their own licenses:
 - Launch video music: "Happy Beats / Business Moves" by Sascha Ende ([ende.app](https://ende.app/en)), CC BY 4.0.
 - Launch video sound effects: [Kenney](https://kenney.nl/), CC0.
 
-Not affiliated with Apple. Apple Music and Spotify are trademarks of their respective owners.
+Not affiliated with Apple. Apple Music, Spotify and Amazon Music are trademarks of their respective owners.
